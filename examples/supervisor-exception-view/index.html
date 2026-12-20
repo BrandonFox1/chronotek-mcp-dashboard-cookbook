@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Supervisor Exception View — BrightPath Cleaning (sample)</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 880px; padding: 0 1rem; color: #1c2733; }
+  h1 { font-size: 1.4rem; margin-bottom: 0.2rem; }
+  .sub { color: #5a6a78; margin-top: 0; }
+  .cards { display: flex; gap: 1rem; align-items: center; }
+  #chart { width: 220px; height: 220px; flex: none; }
+  .big { font-size: 1.05rem; }
+  table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+  th, td { border: 1px solid #d5dde4; padding: 0.45rem 0.6rem; text-align: left; font-size: 0.92rem; vertical-align: top; }
+  th { background: #f2f5f8; }
+  .sev { font-weight: 700; text-transform: uppercase; font-size: 0.78rem; letter-spacing: 0.04em; }
+  .red { color: #b3261e; } .yellow { color: #8a6d00; }
+  tr.red-row { background: #fdf0ef; } tr.yellow-row { background: #fdf8e7; }
+</style>
+</head>
+<body>
+<h1>Supervisor Exception View</h1>
+<p class="sub" id="subtitle">Loading sample data…</p>
+<div class="cards">
+  <div id="chart"></div>
+  <p class="big" id="summary"></p>
+</div>
+<table>
+  <thead><tr><th>Severity</th><th>Exception</th><th>Employee</th><th>Job</th><th>When</th><th>Detail</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<p class="sub">This view lists exceptions only. Resolving them — reviewing an infraction, assigning a stand-in, fixing a timecard — happens in Chronotek, by a person.</p>
+
+<script>
+/* =====================================================================
+   ADAPTER STUB — where live data replaces the sample
+   ---------------------------------------------------------------------
+   This dashboard reads ONE JSON object with the shape of sample-data.json.
+   To use your own Chronotek data, ask your AI assistant (with the
+   Chronotek connector added) to fetch unresolved infractions and the
+   activity feed and shape them into the same object:
+     { exceptions: [{ severity: "red"|"yellow", type, employee, job,
+                      when, detail }] }
+   then return that object from loadData() instead of the fetch below.
+   The connector is read-only; this dashboard never writes anything
+   and never resolves an exception.
+   ===================================================================== */
+async function loadData() {
+  const res = await fetch('sample-data.json');
+  return res.json();
+}
+
+loadData().then(data => {
+  document.getElementById('subtitle').textContent =
+    `${data.company} · ${data.date} · ${data.note}`;
+
+  const reds = data.exceptions.filter(e => e.severity === 'red');
+  const yellows = data.exceptions.filter(e => e.severity === 'yellow');
+  document.getElementById('summary').innerHTML =
+    `<strong>${reds.length} payroll blockers</strong> need a person in Chronotek.<br>` +
+    `<strong>${yellows.length} warnings</strong> to review when the blockers are clear.`;
+
+  echarts.init(document.getElementById('chart')).setOption({
+    tooltip: {},
+    series: [{
+      type: 'pie', radius: ['45%', '70%'],
+      label: { formatter: '{b}: {c}' },
+      data: [
+        { name: 'Blockers', value: reds.length, itemStyle: { color: '#d9534f' } },
+        { name: 'Warnings', value: yellows.length, itemStyle: { color: '#e8b93c' } }
+      ]
+    }]
+  });
+
+  const order = { red: 0, yellow: 1 };
+  document.getElementById('rows').innerHTML = [...data.exceptions]
+    .sort((a, b) => order[a.severity] - order[b.severity])
+    .map(e => `<tr class="${e.severity}-row">
+      <td class="sev ${e.severity}">${e.severity === 'red' ? 'Blocker' : 'Warning'}</td>
+      <td>${e.type}</td><td>${e.employee}</td><td>${e.job}</td><td>${e.when}</td><td>${e.detail}</td></tr>`)
+    .join('');
+});
+</script>
+</body>
+</html>
