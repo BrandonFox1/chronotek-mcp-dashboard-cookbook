@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scheduled vs. Actual Variance — BrightPath Cleaning (sample)</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 880px; padding: 0 1rem; color: #1c2733; }
+  h1 { font-size: 1.4rem; margin-bottom: 0.2rem; }
+  .sub { color: #5a6a78; margin-top: 0; }
+  #chart { width: 100%; height: 340px; }
+  table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+  th, td { border: 1px solid #d5dde4; padding: 0.45rem 0.6rem; text-align: left; font-size: 0.92rem; vertical-align: top; }
+  th { background: #f2f5f8; }
+  .over { color: #b3261e; font-weight: 600; } .under { color: #8a6d00; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Scheduled vs. Actual Variance</h1>
+<p class="sub" id="subtitle">Loading sample data…</p>
+<div id="chart"></div>
+<table>
+  <thead><tr><th>Employee</th><th>Job</th><th>Scheduled</th><th>Actual</th><th>Variance</th><th>Pattern</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+
+<script>
+/* =====================================================================
+   ADAPTER STUB — where live data replaces the sample
+   ---------------------------------------------------------------------
+   This dashboard reads ONE JSON object with the shape of sample-data.json.
+   To use your own Chronotek data, ask your AI assistant (with the
+   Chronotek connector added) to pull the scheduled vs. actual and time
+   analysis reports and shape them into the same object:
+     { employees: [{ employee, job, scheduledHours, actualHours, pattern }] }
+   then return that object from loadData() instead of the fetch below.
+   The connector is read-only; this dashboard never writes anything.
+   ===================================================================== */
+async function loadData() {
+  const res = await fetch('sample-data.json');
+  return res.json();
+}
+
+loadData().then(data => {
+  document.getElementById('subtitle').textContent =
+    `${data.company} · ${data.period} · ${data.note}`;
+
+  const rows = data.employees.map(e => ({
+    ...e, variancePct: 100 * (e.actualHours - e.scheduledHours) / e.scheduledHours
+  })).sort((a, b) => Math.abs(b.variancePct) - Math.abs(a.variancePct));
+
+  echarts.init(document.getElementById('chart')).setOption({
+    tooltip: { formatter: p => `${p.name}<br>Variance: ${p.value.toFixed(1)}%` },
+    grid: { left: 120, right: 40, top: 20, bottom: 20 },
+    xAxis: { type: 'value', axisLabel: { formatter: '{value}%' } },
+    yAxis: { type: 'category', data: rows.map(r => r.employee), inverse: true },
+    series: [{
+      type: 'bar',
+      data: rows.map(r => ({
+        value: +r.variancePct.toFixed(1),
+        itemStyle: { color: r.variancePct > 0 ? '#d9534f' : '#e8b93c' }
+      })),
+      label: { show: true, formatter: p => p.value + '%' }
+    }]
+  });
+
+  document.getElementById('rows').innerHTML = rows.map(r => {
+    const cls = r.variancePct > 1 ? 'over' : (r.variancePct < -1 ? 'under' : '');
+    const sign = r.variancePct > 0 ? '+' : '';
+    return `<tr><td>${r.employee}</td><td>${r.job}</td><td>${r.scheduledHours} hrs</td>` +
+      `<td>${r.actualHours} hrs</td><td class="${cls}">${sign}${r.variancePct.toFixed(1)}%</td>` +
+      `<td>${r.pattern}</td></tr>`;
+  }).join('');
+});
+</script>
+</body>
+</html>
