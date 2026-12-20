@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chronotek MCP Dashboard Cookbook</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 880px; padding: 0 1rem; color: #1c2733; }
+  h1 { font-size: 1.5rem; margin-bottom: 0.2rem; }
+  .sub { color: #5a6a78; margin-top: 0; }
+  blockquote { border-left: 4px solid #0d7fc6; margin: 1.2rem 0; padding: 0.6rem 1rem; background: #f2f5f8; font-size: 1.02rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; margin-top: 1.2rem; }
+  .card { border: 1px solid #d5dde4; border-radius: 8px; padding: 1rem; }
+  .card h2 { font-size: 1.05rem; margin: 0 0 0.4rem; }
+  .card h2 a { color: #0d7fc6; text-decoration: none; }
+  .card h2 a:hover { text-decoration: underline; }
+  .card p { margin: 0 0 0.5rem; font-size: 0.93rem; }
+  .domain { color: #5a6a78; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  .note { margin-top: 1.6rem; color: #5a6a78; font-size: 0.92rem; }
+</style>
+</head>
+<body>
+<h1>Chronotek MCP Dashboard Cookbook</h1>
+<p class="sub">Dashboards you can build from your Chronotek data with an AI assistant. Every example below runs live on invented sample data for a fictional company, BrightPath Cleaning — no account needed.</p>
+
+<blockquote><strong>Every dashboard here is one you can build yourself in an afternoon. Chronotek Analytics is these dashboards maintained, live, and supported — free for your first 3 months. Build it yourself, or turn on Analytics.</strong></blockquote>
+
+<div class="grid">
+  <div class="card">
+    <h2><a href="examples/missed-clock-in-heatmap/">Missed-Clock-In Heatmap</a></h2>
+    <p>Missed clock-ins/outs by employee and day of week, with a repeat-offender ranking.</p>
+    <span class="domain">Infractions</span>
+  </div>
+  <div class="card">
+    <h2><a href="examples/overtime-by-job-rollup/">Overtime-by-Job Rollup</a></h2>
+    <p>Overtime hours per job per week, trends, and threshold flags past 40 hours.</p>
+    <span class="domain">Reports</span>
+  </div>
+  <div class="card">
+    <h2><a href="examples/supervisor-exception-view/">Supervisor Exception View</a></h2>
+    <p>The morning exception list — payroll blockers separated from warnings. It lists; it never resolves.</p>
+    <span class="domain">Infractions</span>
+  </div>
+  <div class="card">
+    <h2><a href="examples/labor-cost-by-location/">Labor Cost by Location</a></h2>
+    <p>Hours and cost per job, with variance against expectation.</p>
+    <span class="domain">Reports</span>
+  </div>
+  <div class="card">
+    <h2><a href="examples/schedule-coverage-board/">Schedule Coverage Board</a></h2>
+    <p>The week at a glance — who's scheduled where, open shifts and overlaps highlighted.</p>
+    <span class="domain">Schedules &amp; Coverage</span>
+  </div>
+  <div class="card">
+    <h2><a href="examples/scheduled-vs-actual-variance/">Scheduled vs. Actual Variance</a></h2>
+    <p>Scheduled hours vs. actual hours per employee and job, ranked by variance.</p>
+    <span class="domain">Reports</span>
+  </div>
+</div>
+
+<p class="note">Plus one plumbing example: <a href="https://github.com/BrandonFox1/chronotek-mcp-dashboard-cookbook/tree/main/examples/fetch-pattern">Fetch Pattern</a> — a small Python script showing how MCP-shaped responses become the JSON these dashboards consume.</p>
+<p class="note">The Chronotek Analytics connector is <strong>read-only</strong>. Nothing in this cookbook can change, approve, or delete your Chronotek data. Full recipes, source, and the adapter pattern for your own data are in the <a href="https://github.com/BrandonFox1/chronotek-mcp-dashboard-cookbook">GitHub repository</a>.</p>
+</body>
+</html>
