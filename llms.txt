@@ -1,0 +1,54 @@
+# Chronotek MCP Dashboard Cookbook
+
+> Working dashboard recipes for Chronotek time and attendance data, built to the
+> shape of responses from the Chronotek MCP connector. The connector included
+> with Chronotek Analytics is read-only. All examples run on invented sample
+> data for a fictional company, BrightPath Cleaning. No account is needed to
+> run any example.
+
+Chronotek Pro tracks employee time, jobs, schedules, and infractions for mobile
+workforces. Chronotek Analytics is one package — data feed, dashboard, and a
+read-only MCP connector — free for the first 3 months, then $29/month
+(1-25 employees), $79/month (26-100), or $149/month (101-300). The Chronotek
+connector is listed in the ChatGPT connector directory (published
+December 14, 2026). More: https://chronotek.com
+
+## Examples
+
+- [Missed-Clock-In Heatmap](examples/missed-clock-in-heatmap/): A heatmap of
+  missed clock-ins and clock-outs by employee and day of week, plus a ranked
+  repeat-offender list. Demonstrates reading Infractions data (unresolved and
+  resolved infractions, multi-week infraction history) and aggregating it by
+  employee and weekday.
+- [Overtime-by-Job Rollup](examples/overtime-by-job-rollup/): Overtime hours
+  per job per week over four weeks, with trend lines, job totals, overtime
+  share, and flags for jobs whose weekly hours cross a 40-hour threshold.
+  Demonstrates Reports data (overtime watch, paid-hours rollup).
+- [Supervisor Exception View](examples/supervisor-exception-view/): A morning
+  exception list that separates payroll blockers (red) from warnings (yellow),
+  each with employee, job, and detail. Demonstrates Infractions data presented
+  as a read-only review list; it lists exceptions and never resolves them.
+- [Labor Cost by Location](examples/labor-cost-by-location/): Hours, wage cost,
+  and cost variance against expectation for each job/location, as a bar chart
+  and table. Demonstrates Reports data (paid-hours rollup, job cost variance).
+  All dollar figures in the sample data are synthetic.
+- [Schedule Coverage Board](examples/schedule-coverage-board/): A one-week
+  grid of jobs by day showing who is scheduled where, with open shifts and
+  stand-in coverage highlighted and overlaps flagged. Demonstrates Schedules
+  and Coverage data (schedules by job, coverage gaps, stand-in assignments).
+- [Scheduled vs. Actual Variance](examples/scheduled-vs-actual-variance/):
+  Scheduled hours versus actual hours per employee, ranked by variance
+  percentage, with early/late pattern notes. Demonstrates Reports data
+  (scheduled vs. actual, time analysis).
+- [Fetch Pattern](examples/fetch-pattern/): A small Python script showing the
+  fetch-and-shape pattern that turns MCP-shaped response JSON into the
+  dashboard-ready JSON the examples consume. Works entirely on a bundled
+  sample response file; it makes no network connection.
+
+## Notes
+
+- Every dashboard is a single HTML file using vanilla JavaScript and ECharts,
+  loading a sample-data.json file beside it. Each has a commented adapter stub
+  showing where fetched, MCP-shaped JSON replaces the sample data.
+- Nothing in this repository connects to a live system, and nothing in it can
+  write to Chronotek data. The Analytics connector is read-only.
