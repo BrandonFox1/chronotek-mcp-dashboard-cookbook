@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Overtime-by-Job Rollup — BrightPath Cleaning (sample)</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 880px; padding: 0 1rem; color: #1c2733; }
+  h1 { font-size: 1.4rem; margin-bottom: 0.2rem; }
+  .sub { color: #5a6a78; margin-top: 0; }
+  #chart { width: 100%; height: 360px; }
+  table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+  th, td { border: 1px solid #d5dde4; padding: 0.45rem 0.6rem; text-align: left; font-size: 0.92rem; }
+  th { background: #f2f5f8; }
+  .flag { color: #b3261e; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Overtime by Job</h1>
+<p class="sub" id="subtitle">Loading sample data…</p>
+<div id="chart"></div>
+<table>
+  <thead><tr><th>Job</th><th>Total hours (4 wks)</th><th>Overtime hours</th><th>OT share</th><th>Latest week</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+
+<script>
+/* =====================================================================
+   ADAPTER STUB — where live data replaces the sample
+   ---------------------------------------------------------------------
+   This dashboard reads ONE JSON object with the shape of sample-data.json.
+   To use your own Chronotek data, ask your AI assistant (with the
+   Chronotek connector added) to pull the overtime watch and paid-hours
+   rollup reports and shape them into the same object:
+     { weeks, thresholdHoursPerWeek,
+       jobs: [{ job, weeklyTotalHours: [], weeklyOvertimeHours: [] }] }
+   then return that object from loadData() instead of the fetch below.
+   The connector is read-only; this dashboard never writes anything.
+   ===================================================================== */
+async function loadData() {
+  const res = await fetch('sample-data.json');
+  return res.json();
+}
+
+const sum = a => a.reduce((x, y) => x + y, 0);
+
+loadData().then(data => {
+  document.getElementById('subtitle').textContent =
+    `${data.company} · ${data.period} · ${data.note}`;
+
+  const chart = echarts.init(document.getElementById('chart'));
+  chart.setOption({
+    tooltip: { trigger: 'axis' },
+    legend: { bottom: 0 },
+    grid: { left: 50, right: 20, top: 30, bottom: 50 },
+    xAxis: { type: 'category', data: data.weeks.map(w => 'Week of ' + w) },
+    yAxis: { type: 'value', name: 'Overtime hours' },
+    series: data.jobs.map(j => ({
+      name: j.job, type: 'line', smooth: true, data: j.weeklyOvertimeHours
+    }))
+  });
+
+  document.getElementById('rows').innerHTML = data.jobs.map(j => {
+    const total = sum(j.weeklyTotalHours), ot = sum(j.weeklyOvertimeHours);
+    const share = (100 * ot / total).toFixed(1) + '%';
+    // Flag: total hours at this job crossed the weekly threshold every week
+    // AND overtime is still climbing — the pattern that needs a staffing look.
+    const latest = j.weeklyOvertimeHours[j.weeklyOvertimeHours.length - 1];
+    const first = j.weeklyOvertimeHours[0];
+    const flag = latest > first && latest >= 20
+      ? ' <span class="flag">▲ OT climbing — review staffing</span>' : '';
+    return `<tr><td>${j.job}${flag}</td><td>${total}</td><td>${ot}</td><td>${share}</td><td>${latest} OT hrs</td></tr>`;
+  }).join('');
+});
+</script>
+</body>
+</html>
