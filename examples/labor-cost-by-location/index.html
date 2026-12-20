@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Labor Cost by Location — BrightPath Cleaning (sample)</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 880px; padding: 0 1rem; color: #1c2733; }
+  h1 { font-size: 1.4rem; margin-bottom: 0.2rem; }
+  .sub { color: #5a6a78; margin-top: 0; }
+  #chart { width: 100%; height: 340px; }
+  table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+  th, td { border: 1px solid #d5dde4; padding: 0.45rem 0.6rem; text-align: left; font-size: 0.92rem; }
+  th { background: #f2f5f8; }
+  .over { color: #b3261e; font-weight: 600; } .under { color: #1e7a34; }
+</style>
+</head>
+<body>
+<h1>Labor Cost by Location</h1>
+<p class="sub" id="subtitle">Loading sample data…</p>
+<div id="chart"></div>
+<table>
+  <thead><tr><th>Job</th><th>Hours</th><th>Avg wage/hr</th><th>Actual cost</th><th>Expected cost</th><th>Variance</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+
+<script>
+/* =====================================================================
+   ADAPTER STUB — where live data replaces the sample
+   ---------------------------------------------------------------------
+   This dashboard reads ONE JSON object with the shape of sample-data.json.
+   To use your own Chronotek data, ask your AI assistant (with the
+   Chronotek connector added) to pull the paid-hours rollup and job cost
+   variance reports and shape them into the same object:
+     { jobs: [{ job, hours, avgWagePerHour, expectedCost }] }
+   then return that object from loadData() instead of the fetch below.
+   The connector is read-only; this dashboard never writes anything.
+   ===================================================================== */
+async function loadData() {
+  const res = await fetch('sample-data.json');
+  return res.json();
+}
+
+const money = n => '$' + Math.round(n).toLocaleString('en-US');
+
+loadData().then(data => {
+  document.getElementById('subtitle').textContent =
+    `${data.company} · ${data.period} · ${data.note}`;
+
+  const rows = data.jobs.map(j => ({
+    ...j, actual: j.hours * j.avgWagePerHour,
+    variance: j.hours * j.avgWagePerHour - j.expectedCost
+  })).sort((a, b) => b.actual - a.actual);
+
+  echarts.init(document.getElementById('chart')).setOption({
+    tooltip: { formatter: p => `${p.name}<br>Actual: ${money(p.value)}` },
+    grid: { left: 170, right: 30, top: 20, bottom: 20 },
+    xAxis: { type: 'value', axisLabel: { formatter: v => '$' + (v / 1000) + 'k' } },
+    yAxis: { type: 'category', data: rows.map(r => r.job), inverse: true },
+    series: [{
+      type: 'bar',
+      data: rows.map(r => ({
+        value: Math.round(r.actual),
+        itemStyle: { color: r.variance > 0 ? '#d9534f' : '#3f7fbf' }
+      })),
+      label: { show: true, position: 'right', formatter: p => money(p.value) }
+    }]
+  });
+
+  document.getElementById('rows').innerHTML = rows.map(r => {
+    const pct = (100 * r.variance / r.expectedCost).toFixed(1);
+    const cls = r.variance > 0 ? 'over' : 'under';
+    const sign = r.variance > 0 ? '+' : '−';
+    return `<tr><td>${r.job}</td><td>${r.hours}</td><td>${money(r.avgWagePerHour)}</td>` +
+      `<td>${money(r.actual)}</td><td>${money(r.expectedCost)}</td>` +
+      `<td class="${cls}">${sign}${money(Math.abs(r.variance))} (${sign}${Math.abs(pct)}%)</td></tr>`;
+  }).join('');
+});
+</script>
+</body>
+</html>
