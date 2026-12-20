@@ -1,0 +1,16 @@
+{
+  "name": "chronotek-mcp-dashboard-cookbook",
+  "private": true,
+  "description": "Maintainer tooling for the Chronotek MCP Dashboard Cookbook. The dashboards themselves need no build step and no install.",
+  "type": "module",
+  "scripts": {
+    "sync": "node tools/sync.mjs",
+    "test": "node tools/sync.mjs --check && node --test --test-concurrency=1 \"tests/*.test.mjs\" && python3 -m unittest discover -s examples/fetch-pattern -p \"test_*.py\"",
+    "screenshots": "node tools/screenshots.mjs",
+    "serve": "python3 -m http.server 8000"
+  },
+  "devDependencies": {
+    "echarts": "5.6.0",
+    "playwright": "1.63.0"
+  }
+}
