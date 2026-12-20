@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Missed-Clock-In Heatmap — BrightPath Cleaning (sample)</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 880px; padding: 0 1rem; color: #1c2733; }
+  h1 { font-size: 1.4rem; margin-bottom: 0.2rem; }
+  .sub { color: #5a6a78; margin-top: 0; }
+  #chart { width: 100%; height: 380px; }
+  table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+  th, td { border: 1px solid #d5dde4; padding: 0.45rem 0.6rem; text-align: left; font-size: 0.92rem; }
+  th { background: #f2f5f8; }
+</style>
+</head>
+<body>
+<h1>Missed-Clock-In Heatmap</h1>
+<p class="sub" id="subtitle">Loading sample data…</p>
+<div id="chart"></div>
+<h2>Repeat offenders</h2>
+<table>
+  <thead><tr><th>Employee</th><th>Misses (4 wks)</th><th>Most recent</th><th>Pattern</th></tr></thead>
+  <tbody id="offenders"></tbody>
+</table>
+
+<script>
+/* =====================================================================
+   ADAPTER STUB — where live data replaces the sample
+   ---------------------------------------------------------------------
+   This dashboard reads ONE JSON object with the shape of sample-data.json.
+   To use your own Chronotek data, ask your AI assistant (with the
+   Chronotek connector added) to fetch infractions for the period and
+   shape them into the same object:
+     { days, employees, matrix: [employeeIdx, dayIdx, count],
+       repeatOffenders: [{ employee, misses, lastMiss, pattern }] }
+   then return that object from loadData() instead of the fetch below.
+   The connector is read-only; this dashboard never writes anything.
+   ===================================================================== */
+async function loadData() {
+  const res = await fetch('sample-data.json');
+  return res.json();
+}
+
+loadData().then(data => {
+  document.getElementById('subtitle').textContent =
+    `${data.company} · ${data.period} · ${data.note}`;
+
+  const chart = echarts.init(document.getElementById('chart'));
+  chart.setOption({
+    tooltip: {
+      formatter: p =>
+        `${data.employees[p.value[1]]} · ${data.days[p.value[0]]}: ${p.value[2]} missed clock events`
+    },
+    grid: { left: 120, right: 20, top: 30, bottom: 60 },
+    xAxis: { type: 'category', data: data.days, splitArea: { show: true } },
+    yAxis: { type: 'category', data: data.employees, splitArea: { show: true }, inverse: true },
+    visualMap: {
+      min: 0, max: 3, calculable: true, orient: 'horizontal',
+      left: 'center', bottom: 0, inRange: { color: ['#eef4ea', '#f6d186', '#d9534f'] }
+    },
+    series: [{
+      type: 'heatmap',
+      data: data.matrix.map(([e, d, c]) => [d, e, c]),
+      label: { show: true },
+      emphasis: { itemStyle: { shadowBlur: 8, shadowColor: 'rgba(0,0,0,0.35)' } }
+    }]
+  });
+
+  document.getElementById('offenders').innerHTML = data.repeatOffenders
+    .map(o => `<tr><td>${o.employee}</td><td>${o.misses}</td><td>${o.lastMiss}</td><td>${o.pattern}</td></tr>`)
+    .join('');
+});
+</script>
+</body>
+</html>
