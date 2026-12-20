@@ -90,7 +90,7 @@ describe('loading your own JSON', () => {
       ['overtime-by-job-rollup', { weeks: ['W1', 'W2'], jobs: [{ job: 'A', weeklyTotalHours: [40, 40], weeklyOvertimeHours: [1] }] }, /jobs\[0\]\.weeklyOvertimeHours has 1 numbers, but "weeks" lists 2 weeks/],
       ['schedule-coverage-board', { days: ['Mon', 'Tue'], rows: [{ job: 'A', cells: [{ type: 'open' }] }] }, /rows\[0\]\.cells has 1 cells, but "days" lists 2 days/],
       ['schedule-coverage-board', { days: ['Mon'], rows: [{ job: 'A', cells: [{ type: 'vacant' }] }] }, /rows\[0\]\.cells\[0\]\.type should be one of assigned, open, any, overlap, closed, but it is the text "vacant"/],
-      ['supervisor-exception-view', { exceptions: [{ severity: 'orange', type: 'T', employee: 'E', job: 'J' }] }, /exceptions\[0\]\.severity should be one of red, yellow/],
+      ['supervisor-exception-view', { exceptions: [{ severity: 'orange', type: 'T', employee: 'E', job: 'J' }] }, /exceptions\[0\]\.severity should be one of blocker, attendance, advisory, red, yellow, but it is the text "orange"/],
       ['scheduled-vs-actual-variance', { employees: { employee: 'A' } }, /employees should be a list, but it is an object/],
     ];
     for (const [name, data, expected] of cases) {
@@ -256,7 +256,7 @@ describe('fetch pattern', () => {
     const { page, errors } = await openDashboard('missed-clock-in-heatmap');
     await loadFile(page, shaped, 'out.json');
     assert.equal(await banner(page), '');
-    assert.equal(await page.textContent('#data-meta'), 'out.json \u00B7 BrightPath Cleaning \u00B7 2026-11-16 to 2026-11-30');
+    assert.equal(await page.textContent('#data-meta'), 'out.json \u00B7 BrightPath Cleaning \u00B7 2026-11-16 to 2026-12-06');
     assert.deepEqual((await tileValues(page)).slice(0, 2), ['14', '2 people']);
     assert.deepEqual(await texts(page, '#rows tr'), [
       'Tom Becker 5 36% Mon 2026-11-23, Elm Street School No clear pattern',

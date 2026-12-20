@@ -179,6 +179,8 @@ h1 { margin: 0; font-size: clamp(24px, 4.2vw, 32px); line-height: 1.15; letter-s
 .chart { width: 100%; }
 .chart-missing { padding: 18px 12px; border: 1px dashed var(--axis); border-radius: 8px; color: var(--ink-2); font-size: 14px; height: auto !important; }
 
+.more { margin: 12px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; }
+
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; padding: 0; list-style: none; font-size: 13px; color: var(--ink-2); }
 .legend li { display: inline-flex; align-items: center; gap: 6px; }
 .key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex: none; }
@@ -314,7 +316,7 @@ tfoot th, tfoot td { font-weight: 650; border-top: 1px solid var(--axis); border
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @media print {
   body { background: #ffffff; }
-  .topbar, .databar .actions, .controls, .recipe, .foot .cta { display: none !important; }
+  .topbar, .databar .actions, .controls, .recipe, .foot .cta, .more { display: none !important; }
   .card, .tile, .databar { break-inside: avoid; border-color: #c8c8c8; }
   .table-wrap { overflow: visible; }
 }
@@ -326,7 +328,7 @@ tfoot th, tfoot td { font-weight: 650; border-top: 1px solid var(--axis); border
   <header class="page-head">
     <p class="eyebrow">Chronotek data: Reports</p>
     <h1>Scheduled vs. Actual Variance</h1>
-    <p class="lede">Steady over-runs point at understaffed sites. Steady under-runs point at coverage that exists on paper but not in fact. This separates both from one-off noise.</p>
+    <p class="lede">Steady over-runs point at understaffed sites. Steady under-runs point at coverage that exists on paper but not in fact. The biggest gaps in hours come first.</p>
   </header>
 
   <main>
@@ -361,29 +363,29 @@ tfoot th, tfoot td { font-weight: 650; border-top: 1px solid var(--axis); border
           <tfoot id="totals"></tfoot>
         </table>
       </div>
+      <p class="more" data-more="rows" hidden></p>
     </section>
   </main>
 
   <section class="recipe" id="recipe" data-reads="Reports: scheduled hours against actual hours for each employee in the period">
-<pre id="recipe-prompt">Using the Chronotek connector, compare scheduled hours with actual hours for each employee over the last two weeks.
+<pre id="recipe-prompt">Using the Chronotek connector, compare scheduled hours with actual hours over the last two complete work weeks. Leave out the week in progress. I need it twice: once grouped by employee and once grouped by job. Use one grouped report for each, not one person or one job at a time.
 
-Reply with only a JSON object in exactly this shape, with one entry in "employees" for each employee and job:
+Reply with only a JSON object in exactly this shape, with one entry in "employees" for each employee and one entry in "jobs" for each job:
 
 {
   "company": "My company name",
   "period": "Two weeks ending 2026-12-13",
   "employees": [
-    {
-      "employee": "Employee name",
-      "job": "Job name",
-      "scheduledHours": 76,
-      "actualHours": 84.5,
-      "pattern": "One short phrase on why, such as: stays late most shifts"
-    }
+    { "employee": "Employee name", "scheduledHours": 76, "actualHours": 84.5 }
+  ],
+  "jobs": [
+    { "job": "Customer name — Job name", "scheduledHours": 310, "actualHours": 296.25 }
   ]
 }
 
-scheduledHours is the hours the schedule called for; actualHours is the hours actually worked. If someone worked with nothing scheduled, use 0 for scheduledHours. "pattern" is optional: only write it when the timecards show a clear reason.
+scheduledHours is the hours the schedule called for; actualHours is the hours actually worked. If someone worked with nothing scheduled, use 0 for scheduledHours. Leave out open shifts that have no person on them (the *Any Employee rows) from "employees". Put the customer in front of the job name, so two jobs called "Office" stay apart.
+
+Two optional extras on an employee, only when the data shows them: "job" (the one job the hours belong to) and "pattern" (a short phrase on why, such as: stays late most shifts).
 
 Use plain numbers. If you cannot get a field, tell me instead of guessing.</pre>
   </section>
@@ -417,13 +419,19 @@ const CONTRACT = {
   'tolerancePct?': 'number',        // variance inside plus or minus this counts as "on plan" (default 1)
   employees: [{
     employee: 'string',
-    job: 'string',
+    'job?': 'string',               // the job the hours belong to, when your report splits people by job
     scheduledHours: 'number',       // 0 when the work was not on the schedule
     actualHours: 'number',
     'pattern?': 'string',           // a short note on why, shown as written
   }],
+  'jobs?': [{                       // the same comparison by job; without it, jobs are added up from "employees"
+    job: 'string',
+    scheduledHours: 'number',
+    actualHours: 'number',
+  }],
 };
 
+const CHART_ROWS = 20;              // the chart shows the largest gaps; the table lists everyone
 let view = 'employee';
 document.getElementById('view').addEventListener('click', event => {
   const button = event.target.closest('[data-view]');
@@ -438,11 +446,8 @@ document.getElementById('view').addEventListener('click', event => {
 function render(data, kit) {
   const { html, fmt, sum } = kit;
   const tolerance = data.tolerancePct ?? 1;
-  document.querySelectorAll('#view button').forEach(button => {
-    button.setAttribute('aria-pressed', String(button.dataset.view === view));
-  });
 
-  // Percent needs a schedule to divide by. Work with nothing scheduled keeps its hours and is listed first.
+  // Percent needs a schedule to divide by, so the status of unscheduled work comes from its hours.
   const measure = row => {
     const hours = row.actualHours - row.scheduledHours;
     const pct = row.scheduledHours > 0 ? (100 * hours) / row.scheduledHours : null;
@@ -451,21 +456,34 @@ function render(data, kit) {
   };
   const people = data.employees.map(measure);
 
-  const jobMap = new Map();
-  data.employees.forEach(row => {
-    const entry = jobMap.get(row.job) || { job: row.job, scheduledHours: 0, actualHours: 0, people: [] };
-    entry.scheduledHours += row.scheduledHours;
-    entry.actualHours += row.actualHours;
-    entry.people.push(row.employee);
-    jobMap.set(row.job, entry);
+  // Jobs come from the file's own "jobs" list when it has one. Otherwise they are
+  // added up from the employees, which only works when the employees name a job.
+  let jobs = [];
+  if (data.jobs && data.jobs.length) {
+    jobs = data.jobs.map(measure);
+  } else {
+    const jobMap = new Map();
+    data.employees.filter(row => row.job).forEach(row => {
+      const entry = jobMap.get(row.job) || { job: row.job, scheduledHours: 0, actualHours: 0, people: [] };
+      entry.scheduledHours += row.scheduledHours;
+      entry.actualHours += row.actualHours;
+      entry.people.push(row.employee);
+      jobMap.set(row.job, entry);
+    });
+    jobs = [...jobMap.values()].map(measure);
+  }
+  const hasJobs = jobs.length > 0;
+  if (!hasJobs) view = 'employee';
+  kit.$('#view').closest('.controls').hidden = !hasJobs;
+  document.querySelectorAll('#view button').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.view === view));
   });
-  const jobs = [...jobMap.values()].map(measure);
 
+  // Ranked by hours, the thing payroll pays for. Ranked by percent, a one-hour shift that ran two hours would lead the list.
   const byJob = view === 'job';
-  const unscheduledFirst = row => (row.pct === null ? 0 : 1);
-  const rows = [...(byJob ? jobs : people)].sort((a, b) =>
-    unscheduledFirst(a) - unscheduledFirst(b) || Math.abs(b.pct ?? b.hours) - Math.abs(a.pct ?? a.hours));
   const name = row => (byJob ? row.job : row.employee);
+  const rows = [...(byJob ? jobs : people)].sort((a, b) => Math.abs(b.hours) - Math.abs(a.hours) || name(a).localeCompare(name(b)));
+  const noun = byJob ? ['job', 'jobs'] : ['person', 'people'];
   kit.$('#chart-title').textContent = byJob ? 'Variance by job' : 'Variance by employee';
   kit.$('#table-title').textContent = byJob ? 'Every job' : 'Every employee';
 
@@ -490,26 +508,27 @@ function render(data, kit) {
     { label: 'Under schedule', value: `${fmt.signedNum(sum(under.map(p => p.hours)), 2)} h`, sub: `${fmt.count(under.length, 'person', 'people')} beyond ${fmt.num(tolerance)}%` },
   ]);
 
-  /* Chart: one bar per row, right for over schedule and left for under, in percent. */
+  /* Chart: one bar per row, right for over schedule and left for under, in hours. */
   const t = kit.tokens();
   const node = kit.$('#chart');
-  const charted = rows.filter(row => row.pct !== null);
-  const unscheduled = rows.length - charted.length;
+  const charted = rows.slice(0, CHART_ROWS).filter(row => row.hours !== 0);
   kit.$('#chart-sub').textContent =
-    `Actual against scheduled hours, as a percent of scheduled. Within ${fmt.num(tolerance)}% either way counts as on plan.` +
-    (unscheduled ? ` ${fmt.count(unscheduled, byJob ? 'job' : 'person', byJob ? 'jobs' : 'people')} with nothing scheduled ${unscheduled === 1 ? 'is' : 'are'} in the table only.` : '');
+    `Actual hours minus scheduled hours. Within ${fmt.num(tolerance)}% of the schedule counts as on plan.` +
+    (rows.length > charted.length && charted.length === CHART_ROWS
+      ? ` Showing the ${CHART_ROWS} largest gaps of ${fmt.count(rows.length, ...noun)}; the table lists them all.` : '');
 
   if (!charted.length) {
-    kit.empty('#chart', 'Nothing here had scheduled hours, so there is no percent to chart. The table has the hours.');
+    kit.empty('#chart', 'Every hour matched the schedule, so there is no gap to chart.');
   } else {
     const color = { over: t.over, under: t.under, ok: t.neutral };
-    const high = Math.max(0, ...charted.map(r => r.pct)), low = Math.min(0, ...charted.map(r => r.pct));
+    const high = Math.max(0, ...charted.map(r => r.hours)), low = Math.min(0, ...charted.map(r => r.hours));
     const labelWidth = kit.axis.labelWidth(charted.map(name), node.clientWidth);
     const plotPx = Math.max(120, node.clientWidth - labelWidth - 20);
-    const room = ((high - low) || 1) * 62 / Math.max(60, plotPx - 124); // space for the percent label at each bar end
+    const hoursText = hours => `${fmt.signedNum(hours, 1)} h`;
+    const room = ((high - low) || 1) * 70 / Math.max(60, plotPx - 140); // space for the hours label at each bar end
     kit.chart(node, {
       height: charted.length * 36 + 20,
-      label: `Bar chart of scheduled against actual variance for ${fmt.count(charted.length, byJob ? 'job' : 'employee')}. Largest gap: ${name(charted[0])}, ${fmt.signedPct(charted[0].pct)}.`,
+      label: `Bar chart of actual minus scheduled hours for ${fmt.count(charted.length, ...noun)}. Largest gap: ${name(charted[0])}, ${hoursText(charted[0].hours)}.`,
       option: {
         grid: { left: labelWidth + 12, right: 8, top: 4, bottom: 4 },
         xAxis: kit.axis.value(t, {
@@ -523,18 +542,18 @@ function render(data, kit) {
             return kit.tip(name(r), [
               ['Scheduled', `${fmt.num(r.scheduledHours, 2)} h`],
               ['Actual', `${fmt.num(r.actualHours, 2)} h`],
-              ['Variance', `${fmt.signedNum(r.hours, 2)} h (${fmt.signedPct(r.pct)})`],
+              ['Variance', `${fmt.signedNum(r.hours, 2)} h (${pctText(r.hours, r.scheduledHours)})`],
             ]);
           },
         }),
         series: [{
           type: 'bar', barMaxWidth: 20,
           data: charted.map(r => ({
-            value: r.pct,
-            itemStyle: { color: color[r.status], borderRadius: r.pct >= 0 ? [0, 4, 4, 0] : [4, 0, 0, 4] },
-            label: { position: r.pct >= 0 ? 'right' : 'left' },
+            value: r.hours,
+            itemStyle: { color: color[r.status], borderRadius: r.hours >= 0 ? [0, 4, 4, 0] : [4, 0, 0, 4] },
+            label: { position: r.hours >= 0 ? 'right' : 'left' },
           })),
-          label: { show: true, color: t.ink, fontSize: 13, formatter: point => fmt.signedPct(point.value) },
+          label: { show: true, color: t.ink, fontSize: 13, formatter: point => hoursText(point.value) },
           emphasis: { itemStyle: { opacity: 0.82 } },
           markLine: {
             silent: true, symbol: 'none', animation: false, label: { show: false },
@@ -548,32 +567,42 @@ function render(data, kit) {
   const arrow = { over: '\u25B2', under: '\u25BC', ok: '\u25CF' };
   const word = { over: 'Over schedule', under: 'Under schedule', ok: 'On plan' };
   const varianceCell = row => html`<span aria-hidden="true" class="dir ${row.status}" title="${word[row.status]}">${arrow[row.status]}</span>
-    <span class="visually-hidden">${word[row.status]}: </span>${row.pct === null ? 'Unscheduled' : fmt.signedPct(row.pct)} <span class="dim">(${fmt.signedNum(row.hours, 2)} h)</span>`;
+    <span class="visually-hidden">${word[row.status]}: </span>${fmt.signedNum(row.hours, 2)} h <span class="dim">(${row.pct === null ? 'unscheduled' : fmt.signedPct(row.pct)})</span>`;
 
+  // Columns the file has nothing for are left out instead of drawn empty.
+  const showJob = !byJob && people.some(p => p.job);
+  const showPeople = byJob && jobs.some(j => j.people);
+  const showPattern = !byJob && people.some(p => p.pattern);
+  const blank = html`<span class="dim">\u2014</span>`;
   kit.setHTML('#head', html`<tr>
     <th scope="col">${byJob ? 'Job' : 'Employee'}</th>
     <th scope="col" class="num">Variance</th>
     <th scope="col" class="num">Scheduled</th>
     <th scope="col" class="num">Actual</th>
-    <th scope="col">${byJob ? 'People' : 'Job'}</th>
-    ${byJob ? '' : html`<th scope="col">Pattern</th>`}
+    ${showJob ? html`<th scope="col">Job</th>` : ''}
+    ${showPeople ? html`<th scope="col">People</th>` : ''}
+    ${showPattern ? html`<th scope="col">Pattern</th>` : ''}
   </tr>`);
-  kit.setHTML('#rows', rows.map(row => html`<tr>
+  kit.setHTML('#rows', kit.clip('rows', rows, { noun: noun[0], plural: noun[1] }).map(row => html`<tr>
     <th scope="row">${name(row)}</th>
     <td class="num" data-label="Variance">${varianceCell(row)}</td>
     <td class="num" data-label="Scheduled">${fmt.num(row.scheduledHours, 2)} h</td>
     <td class="num" data-label="Actual">${fmt.num(row.actualHours, 2)} h</td>
-    <td data-label="${byJob ? 'People' : 'Job'}">${byJob ? row.people.join(', ') : row.job}</td>
-    ${byJob ? '' : html`<td data-label="Pattern">${row.pattern || html`<span class="dim">\u2014</span>`}</td>`}
+    ${showJob ? html`<td data-label="Job">${row.job || blank}</td>` : ''}
+    ${showPeople ? html`<td data-label="People">${row.people ? row.people.join(', ') : blank}</td>` : ''}
+    ${showPattern ? html`<td data-label="Pattern">${row.pattern || blank}</td>` : ''}
   </tr>`));
-  const all = measure({ scheduledHours: total.scheduled, actualHours: total.actual });
+  // The bottom line adds up the rows on screen: the job list can be a separate report from the employee list.
+  const shownTotal = byJob
+    ? { scheduled: sum(jobs.map(j => j.scheduledHours)), actual: sum(jobs.map(j => j.actualHours)) }
+    : total;
+  const all = measure({ scheduledHours: shownTotal.scheduled, actualHours: shownTotal.actual });
   kit.setHTML('#totals', html`<tr>
-    <th scope="row">Everyone</th>
+    <th scope="row">${byJob ? 'All jobs' : 'Everyone'}</th>
     <td class="num" data-label="Variance">${varianceCell(all)}</td>
-    <td class="num" data-label="Scheduled">${fmt.num(total.scheduled, 2)} h</td>
-    <td class="num" data-label="Actual">${fmt.num(total.actual, 2)} h</td>
-    <td></td>
-    ${byJob ? '' : html`<td></td>`}
+    <td class="num" data-label="Scheduled">${fmt.num(shownTotal.scheduled, 2)} h</td>
+    <td class="num" data-label="Actual">${fmt.num(shownTotal.actual, 2)} h</td>
+    ${showJob ? html`<td></td>` : ''}${showPeople ? html`<td></td>` : ''}${showPattern ? html`<td></td>` : ''}
   </tr>`);
 }
 </script>
@@ -762,13 +791,31 @@ const Cookbook = (() => {
     ruler = ruler || document.createElement('canvas').getContext('2d');
     ruler.font = `13px ${cssVar('--font')}`;
     const longest = Math.max(0, ...names.map(name => ruler.measureText(String(name)).width));
-    return Math.ceil(Math.min(longest + 2, Math.max(84, Math.min(200, plotWidth * 0.36))));
+    return Math.ceil(Math.min(longest + 10, Math.max(84, Math.min(260, plotWidth * 0.36)))); // 8 px of slack: see axis.category
+  }
+  /** Shortens a name to fit a width by cutting the middle, so "Customer — Job" keeps
+      the part that tells two of a customer's jobs apart. */
+  function fitLabel(name, width) {
+    const text = String(name);
+    ruler = ruler || document.createElement('canvas').getContext('2d');
+    ruler.font = `13px ${cssVar('--font')}`;
+    if (ruler.measureText(text).width <= width) return text;
+    let low = 2, high = text.length - 1, best = '\u2026';
+    while (low <= high) {
+      const keep = (low + high) >> 1;
+      const head = Math.ceil(keep / 2);
+      const candidate = `${text.slice(0, head).trimEnd()}\u2026${text.slice(text.length - (keep - head)).trimStart()}`;
+      if (ruler.measureText(candidate).width <= width) { best = candidate; low = keep + 1; } else high = keep - 1;
+    }
+    return best;
   }
   const axis = {
     labelWidth,
-    /** Names down the side. Long ones truncate; pair with grid.left = width + 12. */
+    fitLabel,
+    /** Names down the side. Long ones lose their middle; pair with grid.left = width + 12.
+        Rows are matched by position, so two rows may share a name. */
     category: (names, t, width) => ({
-      type: 'category', data: names, inverse: true,
+      type: 'category', data: names.map(name => fitLabel(name, width - 8)), inverse: true, // a little slack, so the chart never cuts the name a second time
       axisLine: { show: false, onZero: false }, axisTick: { show: false },
       axisLabel: { color: t.ink, fontSize: 13, overflow: 'truncate', width, margin: 10 },
     }),
@@ -800,6 +847,23 @@ const Cookbook = (() => {
     setHTML(node, node.tagName === 'TBODY'
       ? html`<tr><td class="empty" colspan="99">${message}</td></tr>`
       : html`<p class="empty">${message}</p>`);
+  }
+
+  /* Long lists start short. A real account has hundreds of jobs and people, and a
+     page that draws them all is 40,000 pixels tall on a phone. clip() returns the
+     rows to draw now and fills the matching <p class="more" data-more="id"> with a
+     "Show all" button. Rows should arrive already sorted, most important first. */
+  const expanded = new Set();
+  function clip(id, rows, { limit = 25, noun = 'row', plural } = {}) {
+    const host = $(`[data-more="${id}"]`);
+    const all = expanded.has(id) || rows.length <= limit;
+    if (host) {
+      host.hidden = rows.length <= limit;
+      setHTML(host, html`<button class="btn" type="button" data-more-toggle="${id}">${
+        all ? `Show only the first ${limit}` : `Show all ${fmt.count(rows.length, noun, plural)}`
+      }</button> <span class="dim">${all ? '' : `Showing the first ${limit} of ${fmt.int(rows.length)}.`}</span>`);
+    }
+    return all ? rows : rows.slice(0, limit);
   }
 
   function tiles(target, items) {
@@ -883,6 +947,7 @@ const Cookbook = (() => {
     $('#data-note').hidden = !data.note;
     $('[data-action="reset"]').hidden = !fromFile;
     charts.splice(0).forEach(instance => instance.dispose());
+    document.querySelectorAll('[data-more]').forEach(host => { host.hidden = true; }); // clip() brings back the ones still needed
     try {
       dash.render(data, api);
     } catch (error) {
@@ -905,6 +970,7 @@ const Cookbook = (() => {
     }
     state.data = data;
     state.source = source;
+    expanded.clear(); // new data starts with its long lists short again
     $('#data-error').hidden = true;
     draw();
     return problems;
@@ -963,6 +1029,12 @@ const Cookbook = (() => {
     document.addEventListener('click', event => {
       const button = event.target.closest('[data-action]');
       if (button && actions[button.dataset.action]) actions[button.dataset.action]();
+      const more = event.target.closest('[data-more-toggle]');
+      if (more) {
+        const id = more.dataset.moreToggle;
+        if (!expanded.delete(id)) expanded.add(id);
+        redraw();
+      }
     });
     picker.addEventListener('change', () => {
       if (picker.files[0]) readFile(picker.files[0]);
@@ -1008,7 +1080,7 @@ const Cookbook = (() => {
   }
 
   const redraw = () => { if (state.data) draw(); };
-  const api = { html, esc, setHTML, fmt, sum, tokens, chart, axis, tooltip, tip, tiles, empty, redraw, $ };
+  const api = { html, esc, setHTML, fmt, sum, tokens, chart, axis, tooltip, tip, tiles, empty, clip, redraw, $ };
   return { ...api, validate, load, boot };
 })();
 /* kit:js:end */

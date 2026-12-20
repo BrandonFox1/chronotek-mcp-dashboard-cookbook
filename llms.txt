@@ -1,7 +1,8 @@
 # Chronotek MCP Dashboard Cookbook
 
-> Working dashboard recipes for Chronotek time and attendance data, built to the
-> shape of responses from the Chronotek MCP connector. The connector included
+> Working dashboard recipes for Chronotek time and attendance data. Each
+> dashboard reads one small JSON object that an assistant with the Chronotek
+> MCP connector can produce from its reports. The connector included
 > with Chronotek Analytics is read-only. All examples run on invented sample
 > data for a fictional company, BrightPath Cleaning. No account is needed to
 > run any example.
@@ -19,36 +20,38 @@ December 14, 2026). More: https://chronotek.com
   missed clock-ins and clock-outs by employee and day of week, with row and
   weekday totals, plus a ranked list of repeat misses with each person's share,
   most recent miss, and pattern. Demonstrates reading Infractions data
-  (unresolved and resolved infractions, multi-week infraction history) and
-  aggregating it by employee and weekday.
+  (No-Show Alerts, which is how Chronotek records a scheduled shift with no
+  clock-in, and Missed Clock Outs) and aggregating it by employee and weekday.
 - [Overtime-by-Job Rollup](examples/overtime-by-job-rollup/): Overtime hours
   per job per week over four weeks, with trend lines, job totals, overtime
   share, and a flag on jobs where overtime keeps climbing (ended higher than
   it started, rose in most weeks, and is at least 8% of the job's latest-week
-  hours). Demonstrates Reports data (overtime watch, paid-hours rollup).
+  hours). Filled from the job time report, one run per week, grouped by job.
 - [Supervisor Exception View](examples/supervisor-exception-view/): A morning
-  exception list that separates payroll blockers (red) from warnings (yellow),
-  longest-open first, each with employee, job, and detail, plus a per-job
-  rollup and filters. Demonstrates Infractions data presented as a read-only
-  review list; it lists exceptions and never resolves them.
-- [Labor Cost by Location](examples/labor-cost-by-location/): Hours, wage cost,
-  and cost variance against expectation for each job/location, as a variance
-  bar chart and table with totals. Demonstrates Reports data (paid-hours
-  rollup, job cost variance). All dollar figures in the sample data are
-  synthetic.
+  exception list that separates payroll blockers from warnings, longest-open
+  first, each with employee and job, plus a per-job rollup and filters. Reads
+  the connector's own severities (blocker, attendance, advisory). Demonstrates
+  Infractions data presented as a read-only review list; it lists exceptions
+  and never resolves them.
+- [Labor Cost by Location](examples/labor-cost-by-location/): Hours, actual
+  labor cost, and cost variance against expected cost for each job/location,
+  as a variance bar chart and table with totals. Filled from the scheduled vs.
+  actual report grouped by job (scheduled cost as expected cost). All dollar
+  figures in the sample data are synthetic.
 - [Schedule Coverage Board](examples/schedule-coverage-board/): A one-week
   grid of jobs by day showing who is scheduled where, with open shifts,
   stand-in coverage and overlaps marked, and a per-day "needs attention" row.
   Demonstrates Schedules and Coverage data (schedules by job, coverage gaps,
   stand-in assignments).
 - [Scheduled vs. Actual Variance](examples/scheduled-vs-actual-variance/):
-  Scheduled hours versus actual hours per employee, or rolled up per job,
-  ranked by variance percentage, with pattern notes. Demonstrates Reports data
-  (scheduled vs. actual, time analysis).
+  Scheduled hours versus actual hours per employee or per job, ranked by the
+  gap in hours, with optional pattern notes. Filled from the scheduled vs.
+  actual report, grouped once by employee and once by job.
 - [Fetch Pattern](examples/fetch-pattern/): A small Python script showing the
-  fetch-and-shape pattern that turns MCP-shaped response JSON into the
-  dashboard-ready JSON the heatmap example reads. Works entirely on a bundled
-  sample response file; it makes no network connection.
+  fetch-and-shape pattern: it turns saved results of the connector's
+  infraction detail report (one file per page) into the dashboard-ready JSON
+  the heatmap example reads. Works on a bundled sample response file; it makes
+  no network connection.
 
 ## Filling a dashboard with real data
 
@@ -63,6 +66,11 @@ December 14, 2026). More: https://chronotek.com
   changes are needed. Do not invent values a tool did not return.
 - Dashboards work out totals, rankings, flags and status themselves; supply
   the raw fields only.
+- Lessons from running every prompt against a live account: ask for complete
+  work weeks and leave out the week in progress; get all jobs or all people
+  from one grouped report, never one call per entity; name jobs
+  "Customer — Job", because job names alone repeat; and expect hundreds of
+  rows, not six.
 
 ## Notes
 

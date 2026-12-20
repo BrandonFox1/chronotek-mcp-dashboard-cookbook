@@ -179,6 +179,8 @@ h1 { margin: 0; font-size: clamp(24px, 4.2vw, 32px); line-height: 1.15; letter-s
 .chart { width: 100%; }
 .chart-missing { padding: 18px 12px; border: 1px dashed var(--axis); border-radius: 8px; color: var(--ink-2); font-size: 14px; height: auto !important; }
 
+.more { margin: 12px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; }
+
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; padding: 0; list-style: none; font-size: 13px; color: var(--ink-2); }
 .legend li { display: inline-flex; align-items: center; gap: 6px; }
 .key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex: none; }
@@ -314,7 +316,7 @@ tfoot th, tfoot td { font-weight: 650; border-top: 1px solid var(--axis); border
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @media print {
   body { background: #ffffff; }
-  .topbar, .databar .actions, .controls, .recipe, .foot .cta { display: none !important; }
+  .topbar, .databar .actions, .controls, .recipe, .foot .cta, .more { display: none !important; }
   .card, .tile, .databar { break-inside: avoid; border-color: #c8c8c8; }
   .table-wrap { overflow: visible; }
 }
@@ -368,24 +370,27 @@ tbody th .tag { margin-left: 4px; }
           <tfoot id="totals"></tfoot>
         </table>
       </div>
+      <p class="more" data-more="jobs" hidden></p>
     </section>
   </main>
 
   <section class="recipe" id="recipe" data-reads="Reports: weekly overtime hours and weekly paid hours for each job">
-<pre id="recipe-prompt">Using the Chronotek connector, get paid hours and overtime hours for each job, week by week, for the last four full weeks.
+<pre id="recipe-prompt">Using the Chronotek connector, get total hours and overtime hours for every job, week by week, for the last four complete work weeks. Leave out the week in progress. Overtime by job is in the job time report; run it once for each week, grouped by job, not one job at a time.
 
-Reply with only a JSON object in exactly this shape, with one entry in "jobs" for each job:
+Reply with only a JSON object in exactly this shape, with one entry in "jobs" for each job that had hours:
 
 {
   "company": "My company name",
   "period": "Four weeks ending 2026-12-13",
   "weeks": ["Nov 16", "Nov 23", "Nov 30", "Dec 7"],
   "jobs": [
-    { "job": "Job name", "weeklyTotalHours": [212, 224, 231, 240], "weeklyOvertimeHours": [18, 24, 29, 34] }
+    { "job": "Customer name — Job name", "weeklyTotalHours": [212, 224, 231, 240], "weeklyOvertimeHours": [18, 24, 29, 34] }
   ]
 }
 
-"weeks" lists the start date of each week, oldest first. Both hour lists must have one number per week, in the same order. weeklyTotalHours is all paid hours at the job that week; weeklyOvertimeHours is the overtime part of those hours.
+"weeks" lists the start date of each week, oldest first. Both hour lists must have one number per week, in the same order, with 0 for a week the job had no hours. weeklyTotalHours is all hours worked at the job that week; weeklyOvertimeHours is the overtime part of those hours (overtime and double time together).
+
+Put the customer in front of the job name, so two jobs called "Office" stay apart.
 
 Use plain numbers. If you cannot get a field, tell me instead of guessing.</pre>
   </section>
@@ -502,14 +507,14 @@ function render(data, kit) {
   const node = kit.$('#chart');
   const wide = node.clientWidth >= 620;
   const featured = (flagged.length ? flagged : rows.slice(0, 3)).slice(0, t.series.length);
-  const colorOf = new Map(featured.map((r, i) => [r.job, t.series[i]]));
+  const colorOf = new Map(featured.map((r, i) => [r, t.series[i]])); // keyed by the row itself: two jobs can share a name
   const others = rows.length - featured.length;
 
   kit.$('#chart-sub').textContent = flagged.length
     ? 'Flagged jobs are in color. Every other job is in gray for context.'
     : 'No job is flagged. The three with the most overtime are in color.';
   kit.setHTML('#legend', [
-    featured.map(r => html`<li><span class="key line" style="background:${colorOf.get(r.job)}"></span>${r.job}</li>`),
+    featured.map(r => html`<li><span class="key line" style="background:${colorOf.get(r)}"></span>${r.job}</li>`),
     others > 0 ? html`<li><span class="key line" style="background:var(--muted-mark)"></span>${fmt.count(others, 'other job')}</li>` : '',
   ]);
 
@@ -529,15 +534,15 @@ function render(data, kit) {
         axisPointer: { type: 'line', lineStyle: { color: t.axis, type: 'solid' } },
         formatter: points => {
           const sorted = [...points].sort((a, b) => b.value - a.value);
-          const shown = sorted.slice(0, 8).map(point => [point.seriesName, `${fmt.num(point.value)} h`, colorOf.get(point.seriesName) || t.muted]);
+          const shown = sorted.slice(0, 8).map(point => [point.seriesName, `${fmt.num(point.value)} h`, colorOf.get(rows[point.seriesIndex]) || t.muted]);
           if (sorted.length > shown.length) shown.push([fmt.count(sorted.length - shown.length, 'more job'), '']);
           return kit.tip(`Week of ${points[0].axisValue}`, shown);
         },
       }),
-      series: rows.map(r => {
-        const color = colorOf.get(r.job);
+      series: rows.map((r, i) => {
+        const color = colorOf.get(r);
         return {
-          name: r.job, type: 'line', data: r.weekly, smooth: false,
+          id: `job-${i}`, name: r.job, type: 'line', data: r.weekly, smooth: false,
           symbol: 'circle', symbolSize: color ? 9 : 5, showSymbol: Boolean(color),
           lineStyle: { width: color ? 2.5 : 1.5, color: color || t.muted },
           itemStyle: { color: color || t.muted, borderColor: t.surface, borderWidth: color ? 2 : 0 },
@@ -553,7 +558,7 @@ function render(data, kit) {
   const peak = Math.max(1, ...rows.flatMap(r => r.weekly));
   kit.$('#rule').textContent =
     `A job is flagged when its overtime ended higher than it started, rose in most weeks, and is at least ${fmt.num(sharePct)}% of its latest-week hours.`;
-  kit.setHTML('#rows', rows.map(r => html`<tr>
+  kit.setHTML('#rows', kit.clip('jobs', rows, { noun: 'job' }).map(r => html`<tr>
     <th scope="row">${r.job} ${r.climbing ? html`<span class="tag warning">Overtime climbing</span>` : ''}</th>
     <td data-label="Weekly trend">${sparkline(r.weekly, peak, kit)}</td>
     <td class="num" data-label="Overtime hours">${fmt.num(r.overtime)}</td>
@@ -756,13 +761,31 @@ const Cookbook = (() => {
     ruler = ruler || document.createElement('canvas').getContext('2d');
     ruler.font = `13px ${cssVar('--font')}`;
     const longest = Math.max(0, ...names.map(name => ruler.measureText(String(name)).width));
-    return Math.ceil(Math.min(longest + 2, Math.max(84, Math.min(200, plotWidth * 0.36))));
+    return Math.ceil(Math.min(longest + 10, Math.max(84, Math.min(260, plotWidth * 0.36)))); // 8 px of slack: see axis.category
+  }
+  /** Shortens a name to fit a width by cutting the middle, so "Customer — Job" keeps
+      the part that tells two of a customer's jobs apart. */
+  function fitLabel(name, width) {
+    const text = String(name);
+    ruler = ruler || document.createElement('canvas').getContext('2d');
+    ruler.font = `13px ${cssVar('--font')}`;
+    if (ruler.measureText(text).width <= width) return text;
+    let low = 2, high = text.length - 1, best = '\u2026';
+    while (low <= high) {
+      const keep = (low + high) >> 1;
+      const head = Math.ceil(keep / 2);
+      const candidate = `${text.slice(0, head).trimEnd()}\u2026${text.slice(text.length - (keep - head)).trimStart()}`;
+      if (ruler.measureText(candidate).width <= width) { best = candidate; low = keep + 1; } else high = keep - 1;
+    }
+    return best;
   }
   const axis = {
     labelWidth,
-    /** Names down the side. Long ones truncate; pair with grid.left = width + 12. */
+    fitLabel,
+    /** Names down the side. Long ones lose their middle; pair with grid.left = width + 12.
+        Rows are matched by position, so two rows may share a name. */
     category: (names, t, width) => ({
-      type: 'category', data: names, inverse: true,
+      type: 'category', data: names.map(name => fitLabel(name, width - 8)), inverse: true, // a little slack, so the chart never cuts the name a second time
       axisLine: { show: false, onZero: false }, axisTick: { show: false },
       axisLabel: { color: t.ink, fontSize: 13, overflow: 'truncate', width, margin: 10 },
     }),
@@ -794,6 +817,23 @@ const Cookbook = (() => {
     setHTML(node, node.tagName === 'TBODY'
       ? html`<tr><td class="empty" colspan="99">${message}</td></tr>`
       : html`<p class="empty">${message}</p>`);
+  }
+
+  /* Long lists start short. A real account has hundreds of jobs and people, and a
+     page that draws them all is 40,000 pixels tall on a phone. clip() returns the
+     rows to draw now and fills the matching <p class="more" data-more="id"> with a
+     "Show all" button. Rows should arrive already sorted, most important first. */
+  const expanded = new Set();
+  function clip(id, rows, { limit = 25, noun = 'row', plural } = {}) {
+    const host = $(`[data-more="${id}"]`);
+    const all = expanded.has(id) || rows.length <= limit;
+    if (host) {
+      host.hidden = rows.length <= limit;
+      setHTML(host, html`<button class="btn" type="button" data-more-toggle="${id}">${
+        all ? `Show only the first ${limit}` : `Show all ${fmt.count(rows.length, noun, plural)}`
+      }</button> <span class="dim">${all ? '' : `Showing the first ${limit} of ${fmt.int(rows.length)}.`}</span>`);
+    }
+    return all ? rows : rows.slice(0, limit);
   }
 
   function tiles(target, items) {
@@ -877,6 +917,7 @@ const Cookbook = (() => {
     $('#data-note').hidden = !data.note;
     $('[data-action="reset"]').hidden = !fromFile;
     charts.splice(0).forEach(instance => instance.dispose());
+    document.querySelectorAll('[data-more]').forEach(host => { host.hidden = true; }); // clip() brings back the ones still needed
     try {
       dash.render(data, api);
     } catch (error) {
@@ -899,6 +940,7 @@ const Cookbook = (() => {
     }
     state.data = data;
     state.source = source;
+    expanded.clear(); // new data starts with its long lists short again
     $('#data-error').hidden = true;
     draw();
     return problems;
@@ -957,6 +999,12 @@ const Cookbook = (() => {
     document.addEventListener('click', event => {
       const button = event.target.closest('[data-action]');
       if (button && actions[button.dataset.action]) actions[button.dataset.action]();
+      const more = event.target.closest('[data-more-toggle]');
+      if (more) {
+        const id = more.dataset.moreToggle;
+        if (!expanded.delete(id)) expanded.add(id);
+        redraw();
+      }
     });
     picker.addEventListener('change', () => {
       if (picker.files[0]) readFile(picker.files[0]);
@@ -1002,7 +1050,7 @@ const Cookbook = (() => {
   }
 
   const redraw = () => { if (state.data) draw(); };
-  const api = { html, esc, setHTML, fmt, sum, tokens, chart, axis, tooltip, tip, tiles, empty, redraw, $ };
+  const api = { html, esc, setHTML, fmt, sum, tokens, chart, axis, tooltip, tip, tiles, empty, clip, redraw, $ };
   return { ...api, validate, load, boot };
 })();
 /* kit:js:end */
