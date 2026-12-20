@@ -46,7 +46,21 @@ Analytics is **free for your first 3 months** (once per company). After that it 
 | [Schedule Coverage Board](examples/schedule-coverage-board/) | The week at a glance — who's scheduled where, with open shifts, stand-ins and overlaps marked | Schedules & Coverage |
 | [Scheduled vs. Actual Variance](examples/scheduled-vs-actual-variance/) | Scheduled hours vs. actual hours by employee or by job, ranked by variance | Reports |
 
-Plus one plumbing example: [Fetch Pattern](examples/fetch-pattern/) — a small Python script showing how MCP-shaped responses become the JSON these dashboards read.
+Plus one plumbing example: [Fetch Pattern](examples/fetch-pattern/) — a small Python script that turns saved connector results into the JSON a dashboard reads.
+
+### Checked against a live account
+
+In December 2026 every recipe here was run against the live Chronotek connector on an account with real-world volume (hundreds of jobs, well over a hundred people), and the results were loaded into the dashboards.
+
+| Dashboard | With the live connector |
+|---|---|
+| Labor Cost by Location | Filled from one grouped report |
+| Scheduled vs. Actual Variance | Filled from two grouped reports, one by employee and one by job |
+| Overtime-by-Job Rollup | Filled from one report per week |
+| Supervisor Exception View | Filled from open blockers plus last week's unexcused attendance infractions |
+| Missed-Clock-In Heatmap | Filled from infraction detail rows, which arrive a page at a time (up to 1,000 rows) |
+
+Each example's README says what to expect from real data. The short version: ask for complete work weeks, put the customer in front of the job name, and expect hundreds of rows where the samples have six.
 
 ## Quickstart
 
@@ -79,6 +93,7 @@ Every example has a clearly marked **adapter stub**, `loadData()`, at the top of
 - **Headline numbers first.** Four tiles answer the question the dashboard exists for; the chart and table back them up.
 - **A declared data shape.** The `CONTRACT` object in each script lists every field. Files are checked against it on load, and numbers that arrive as text are converted.
 - **Safe with real data.** Names, notes and details are always inserted as text, never as markup, so an odd character in a job name cannot break or hijack the page.
+- **Sized for a real account.** A list with hundreds of jobs or people starts with its first 25 rows and a **Show all** button, charts show the rows that matter most, and two jobs with the same name stay two jobs.
 - **Works on a phone, in dark mode, and on paper.** Tables turn into readable blocks on narrow screens, colors swap with the system theme, and print styles drop the controls.
 - **Honest colors.** One blue ramp for counts; red and blue for over and under, with gray for "on plan"; status colors always paired with a shape and a word. The chart palette is checked for color-blind separation in both themes.
 - **Nothing sent anywhere.** The pages make no network calls beyond loading the pinned chart library (ECharts 5.6.0, with a Subresource Integrity hash). If that fails to load, the tiles and tables still render.
@@ -100,7 +115,7 @@ npm run screenshots                  # after changing how a dashboard looks
 ```
 
 - **`kit/`** holds the styles and script every dashboard shares (`kit.css`, `kit.js`). `npm run sync` stamps them into each example between the `kit:css` and `kit:js` markers, and copies each dashboard's prompt into its README. Edit the kit, not the stamped copies; `npm test` fails if they drift.
-- **`tests/`** opens every dashboard in a real browser and checks the numbers on screen, the filters, loading your own file, bad files, hostile text in data, empty and very large data, a blocked chart library, a phone-width screen, and dark mode. It also checks that the sample data agrees with itself across dashboards.
+- **`tests/`** opens every dashboard in a real browser and checks the numbers on screen, the filters, loading your own file, bad files, hostile text in data, empty data, data the size and shape a live account returned, a blocked chart library, a phone-width screen, and dark mode. It also checks that the sample data agrees with itself across dashboards.
 - **`examples/<name>/`** is where a dashboard's own logic lives: the adapter stub, the `CONTRACT`, and one `render()` function.
 
 To add a dashboard, copy an example folder, change its `CONTRACT`, `render()`, prompt and sample data, add a card to `index.html`, and run `npm run sync && npm run screenshots && npm test`.

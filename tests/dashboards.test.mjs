@@ -218,13 +218,21 @@ describe('schedule coverage board', () => {
 });
 
 describe('scheduled vs. actual variance', () => {
-  test('ranks people by the size of the gap, in either direction', async () => {
+  test('ranks people by the size of the gap in hours, in either direction', async () => {
     const { page } = await openDashboard('scheduled-vs-actual-variance');
     const rows = await texts(page, '#rows tr');
-    assert.deepEqual(rows.map(row => row.split(/ (Over|Under|On) /)[0]), ['Priya Nair', 'Tom Becker', 'Andre Boateng', 'Mike Doyle', 'James Okafor', 'Lucia Gomez', 'Sara Lindqvist', 'Maya Torres']);
-    assert.match(rows[0], new RegExp(`^Priya Nair Under schedule: ${MINUS}14\\.6% \\(${MINUS}7 h\\) 48 h 41 h Riverside Office Park Well under`));
-    assert.match(rows[5], new RegExp(`^Lucia Gomez On plan: ${MINUS}0\\.9% \\(${MINUS}0\\.75 h\\) 80 h 79\\.25 h`));
-    assert.match((await texts(page, '#totals tr'))[0], /^Everyone On plan: \+0\.3% \(\+1\.75 h\) 544 h 545\.75 h$/);
+    assert.deepEqual(rows.map(row => row.split(/ (Over|Under|On) /)[0]), ['Tom Becker', 'Priya Nair', 'Andre Boateng', 'Mike Doyle', 'James Okafor', 'Lucia Gomez', 'Maya Torres', 'Sara Lindqvist']);
+    assert.match(rows[0], /^Tom Becker Over schedule: \+8\.5 h \(\+11\.2%\) 76 h 84\.5 h Northgate Medical Center /);
+    assert.match(rows[1], new RegExp(`^Priya Nair Under schedule: ${MINUS}7 h \\(${MINUS}14\\.6%\\) 48 h 41 h Riverside Office Park Well under`));
+    assert.match(rows[5], new RegExp(`^Lucia Gomez On plan: ${MINUS}0\\.75 h \\(${MINUS}0\\.9%\\) 80 h 79\\.25 h`));
+    assert.match((await texts(page, '#totals tr'))[0], /^Everyone On plan: \+1\.75 h \(\+0\.3%\) 544 h 545\.75 h$/);
+    // The chart is in the same order and the same unit as the table.
+    const chart = await page.evaluate(() => {
+      const option = echarts.getInstanceByDom(document.querySelector('#chart')).getOption();
+      return { names: option.yAxis[0].data, values: option.series[0].data.map(point => point.value) };
+    });
+    assert.deepEqual(chart.names.slice(0, 2), ['Tom Becker', 'Priya Nair']);
+    assert.deepEqual(chart.values.slice(0, 2), [8.5, -7]);
   });
 
   test('regroups by job, where an understaffed site shows as one bar', async () => {
@@ -233,22 +241,58 @@ describe('scheduled vs. actual variance', () => {
     assert.equal(await page.textContent('#chart-title'), 'Variance by job');
     const rows = await texts(page, '#rows tr');
     assert.equal(rows.length, 4);
-    assert.match(rows[0], /^Westfield Retail Plaza Over schedule: \+8\.8% \(\+6 h\) 68 h 74 h Andre Boateng$/);
-    assert.match(rows[1], /^Northgate Medical Center Over schedule: \+6\.7% \(\+10\.5 h\) 156 h 166\.5 h Tom Becker, James Okafor$/);
+    assert.match(rows[0], /^Northgate Medical Center Over schedule: \+10\.5 h \(\+6\.7%\) 156 h 166\.5 h Tom Becker, James Okafor$/);
+    assert.ok(rows.some(row => /^Westfield Retail Plaza Over schedule: \+6 h \(\+8\.8%\) 68 h 74 h Andre Boateng$/.test(row)));
     assert.deepEqual(await texts(page, '#head th'), ['Job', 'Variance', 'Scheduled', 'Actual', 'People']);
     assert.deepEqual(await tileValues(page), HEADLINES['scheduled-vs-actual-variance'], 'the tiles stay per person');
     assert.deepEqual(errors, []);
   });
 
-  test('work with nothing scheduled is listed first and kept off the percent chart', async () => {
+  test('work with nothing scheduled is ranked by its hours like everyone else', async () => {
     const { page, errors } = await openDashboard('scheduled-vs-actual-variance');
     await page.evaluate(() => Cookbook.load({ employees: [
       { employee: 'Scheduled Sam', job: 'Depot', scheduledHours: 10, actualHours: 12 },
       { employee: 'Walk-in Wanda', job: 'Depot', scheduledHours: 0, actualHours: 4 },
+      { employee: 'Tiny Tim', job: 'Depot', scheduledHours: 1, actualHours: 2 },   // +100%, but only one hour
     ] }));
     const rows = await texts(page, '#rows tr');
-    assert.match(rows[0], /^Walk-in Wanda Over schedule: Unscheduled \(\+4 h\) 0 h 4 h Depot/);
-    assert.match(await page.textContent('#chart-sub'), /1 person with nothing scheduled is in the table only/);
+    assert.match(rows[0], /^Walk-in Wanda Over schedule: \+4 h \(unscheduled\) 0 h 4 h Depot/);
+    assert.match(rows[2], /^Tiny Tim Over schedule: \+1 h \(\+100\.0%\) 1 h 2 h Depot/, 'a big percent on a small shift does not lead the list');
+    const names = await page.evaluate(() => echarts.getInstanceByDom(document.querySelector('#chart')).getOption().yAxis[0].data);
+    assert.deepEqual(names, ['Walk-in Wanda', 'Scheduled Sam', 'Tiny Tim'], 'unscheduled work is on the chart, in hours');
+    assert.deepEqual(errors, []);
+  });
+
+  test('a file with no job on its employees still draws, without the columns it cannot fill', async () => {
+    const { page, errors } = await openDashboard('scheduled-vs-actual-variance');
+    await page.evaluate(() => Cookbook.load({ employees: [
+      { employee: 'Ana', scheduledHours: 40, actualHours: 44 },
+      { employee: 'Ben', scheduledHours: 40, actualHours: 31 },
+    ] }));
+    assert.deepEqual(await texts(page, '#head th'), ['Employee', 'Variance', 'Scheduled', 'Actual']);
+    assert.equal(await page.isVisible('#view'), false, 'with no jobs anywhere, the "By job" switch is not offered');
+    assert.match((await texts(page, '#rows tr'))[0], new RegExp(`^Ben Under schedule: ${MINUS}9 h \\(${MINUS}22\\.5%\\) 40 h 31 h$`));
+    assert.deepEqual(errors, []);
+  });
+
+  test('a separate "jobs" list feeds the job view', async () => {
+    const { page, errors } = await openDashboard('scheduled-vs-actual-variance');
+    await page.evaluate(() => Cookbook.load({
+      employees: [{ employee: 'Ana', scheduledHours: 40, actualHours: 44 }, { employee: 'Ben', scheduledHours: 40, actualHours: 31 }],
+      jobs: [
+        { job: 'First Bank \u2014 Office', scheduledHours: 50, actualHours: 49 },
+        { job: 'City Clinic \u2014 Office', scheduledHours: 30, actualHours: 26 },
+      ],
+    }));
+    assert.equal(await page.isVisible('#view'), true);
+    await page.click('#view [data-view="job"]');
+    assert.deepEqual(await texts(page, '#head th'), ['Job', 'Variance', 'Scheduled', 'Actual']);
+    const rows = await texts(page, '#rows tr');
+    assert.match(rows[0], new RegExp(`^City Clinic \u2014 Office Under schedule: ${MINUS}4 h \\(${MINUS}13\\.3%\\) 30 h 26 h$`));
+    assert.match((await texts(page, '#totals tr'))[0], new RegExp(`^All jobs Under schedule: ${MINUS}5 h \\(${MINUS}6\\.3%\\) 80 h 75 h$`));
+    // Going back to a file without jobs returns to the employee view by itself.
+    await page.evaluate(() => Cookbook.load({ employees: [{ employee: 'Ana', scheduledHours: 40, actualHours: 44 }] }));
+    assert.equal(await page.textContent('#chart-title'), 'Variance by employee');
     assert.deepEqual(errors, []);
   });
 });

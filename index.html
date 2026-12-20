@@ -179,6 +179,8 @@ h1 { margin: 0; font-size: clamp(24px, 4.2vw, 32px); line-height: 1.15; letter-s
 .chart { width: 100%; }
 .chart-missing { padding: 18px 12px; border: 1px dashed var(--axis); border-radius: 8px; color: var(--ink-2); font-size: 14px; height: auto !important; }
 
+.more { margin: 12px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; }
+
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; padding: 0; list-style: none; font-size: 13px; color: var(--ink-2); }
 .legend li { display: inline-flex; align-items: center; gap: 6px; }
 .key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex: none; }
@@ -314,7 +316,7 @@ tfoot th, tfoot td { font-weight: 650; border-top: 1px solid var(--axis); border
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @media print {
   body { background: #ffffff; }
-  .topbar, .databar .actions, .controls, .recipe, .foot .cta { display: none !important; }
+  .topbar, .databar .actions, .controls, .recipe, .foot .cta, .more { display: none !important; }
   .card, .tile, .databar { break-inside: avoid; border-color: #c8c8c8; }
   .table-wrap { overflow: visible; }
 }

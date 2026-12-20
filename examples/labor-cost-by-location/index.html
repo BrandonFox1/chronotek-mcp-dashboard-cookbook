@@ -179,6 +179,8 @@ h1 { margin: 0; font-size: clamp(24px, 4.2vw, 32px); line-height: 1.15; letter-s
 .chart { width: 100%; }
 .chart-missing { padding: 18px 12px; border: 1px dashed var(--axis); border-radius: 8px; color: var(--ink-2); font-size: 14px; height: auto !important; }
 
+.more { margin: 12px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; }
+
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; padding: 0; list-style: none; font-size: 13px; color: var(--ink-2); }
 .legend li { display: inline-flex; align-items: center; gap: 6px; }
 .key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex: none; }
@@ -314,7 +316,7 @@ tfoot th, tfoot td { font-weight: 650; border-top: 1px solid var(--axis); border
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @media print {
   body { background: #ffffff; }
-  .topbar, .databar .actions, .controls, .recipe, .foot .cta { display: none !important; }
+  .topbar, .databar .actions, .controls, .recipe, .foot .cta, .more { display: none !important; }
   .card, .tile, .databar { break-inside: avoid; border-color: #c8c8c8; }
   .table-wrap { overflow: visible; }
 }
@@ -363,23 +365,27 @@ tfoot th, tfoot td { font-weight: 650; border-top: 1px solid var(--axis); border
           <tfoot id="totals"></tfoot>
         </table>
       </div>
+      <p class="more" data-more="jobs" hidden></p>
     </section>
   </main>
 
   <section class="recipe" id="recipe" data-reads="Reports: paid hours and labor cost by job, plus the expected cost you plan against">
-<pre id="recipe-prompt">Using the Chronotek connector, get paid hours and labor cost by job for the last four weeks.
+<pre id="recipe-prompt">Using the Chronotek connector, compare scheduled labor cost with actual labor cost for every job over the last four complete work weeks. Leave out the week in progress. Get every job in one grouped report, not one job at a time.
 
 Reply with only a JSON object in exactly this shape, with one entry in "jobs" for each job:
 
 {
   "company": "My company name",
   "period": "Four weeks ending 2026-12-13",
+  "note": "Loaded cost. Expected cost is the scheduled cost.",
   "jobs": [
-    { "job": "Job name", "hours": 907, "avgWagePerHour": 17.5, "expectedCost": 15200 }
+    { "job": "Customer name — Job name", "hours": 907, "actualCost": 15870, "expectedCost": 15200 }
   ]
 }
 
-hours is paid hours at the job in the period. avgWagePerHour is the average hourly wage paid there. expectedCost is the budgeted or expected labor cost for the period. If you have the actual labor cost itself, add it as "actualCost" and I will use that instead of hours times wage.
+hours is the hours actually worked at the job in the period. actualCost is the actual cost of that work. expectedCost is the scheduled cost: the dollar figure for the hours the schedule called for. Use the same kind of cost for both (loaded or unloaded) and say which in "note". If a job has no schedule, use 0 for expectedCost. If you have no cost figures, give "avgWagePerHour" (average hourly wage at the job) in place of "actualCost".
+
+Put the customer in front of the job name, so two jobs called "Office" stay apart.
 
 Use plain numbers with no $ signs or commas. If you cannot get a field, tell me instead of guessing.</pre>
   </section>
@@ -475,16 +481,24 @@ function render(data, kit) {
   const t = kit.tokens();
   const node = kit.$('#chart');
   const color = { over: t.over, under: t.under, ok: t.neutral };
+  // A company with 200 jobs gets the two ends of the ranking, where the money is, not a chart 200 bars tall.
+  const ENDS = 12;
+  const bars = rows.length <= 2 * ENDS + 1 ? rows : [
+    ...rows.slice(0, ENDS),
+    { gap: true, job: `${fmt.int(rows.length - 2 * ENDS)} more jobs`, variance: null },
+    ...rows.slice(-ENDS),
+  ];
   const high = Math.max(0, ...rows.map(r => r.variance));
   const low = Math.min(0, ...rows.map(r => r.variance));
-  const labelWidth = kit.axis.labelWidth(rows.map(r => r.job), node.clientWidth);
+  const labelWidth = kit.axis.labelWidth(bars.map(r => r.job), node.clientWidth);
   const plotPx = Math.max(120, node.clientWidth - labelWidth - 20);
   const room = ((high - low) || 1) * 70 / Math.max(60, plotPx - 140); // space for the dollar label at each bar end
 
   kit.$('#chart-sub').textContent =
-    `Actual minus expected, in dollars. Within ${fmt.num(tolerance)}% either way counts as on plan.`;
+    `Actual minus expected, in dollars. Within ${fmt.num(tolerance)}% either way counts as on plan.` +
+    (bars.length < rows.length ? ` Showing the ${ENDS} highest and the ${ENDS} lowest of ${fmt.int(rows.length)} jobs; the table lists them all.` : '');
   kit.chart(node, {
-    height: rows.length * 38 + 20,
+    height: bars.length * 38 + 20,
     label: `Bar chart of labor cost variance for ${fmt.count(rows.length, 'job')}. Largest overrun: ${rows[0].job}, ${fmt.signedMoney(rows[0].variance)}.`,
     option: {
       grid: { left: labelWidth + 12, right: 8, top: 4, bottom: 4 },
@@ -492,10 +506,11 @@ function render(data, kit) {
         min: low - (low < 0 ? room : 0), max: high + (high > 0 ? room : 0),
         axisLabel: { show: false }, splitLine: { show: false },
       }),
-      yAxis: kit.axis.category(rows.map(r => r.job), t, labelWidth),
+      yAxis: kit.axis.category(bars.map(r => r.job), t, labelWidth),
       tooltip: kit.tooltip(t, {
         formatter: point => {
-          const r = rows[point.dataIndex];
+          const r = bars[point.dataIndex];
+          if (r.gap) return kit.tip(r.job, [['Between these', 'in the table below']]);
           return kit.tip(r.job, [
             ['Actual', fmt.money(r.actual)],
             ['Expected', fmt.money(r.expectedCost)],
@@ -505,7 +520,7 @@ function render(data, kit) {
       }),
       series: [{
         type: 'bar', barMaxWidth: 20,
-        data: rows.map(r => ({
+        data: bars.map(r => (r.gap ? { value: null, label: { show: false } } : {
           value: r.variance,
           itemStyle: { color: color[r.status], borderRadius: r.variance >= 0 ? [0, 4, 4, 0] : [4, 0, 0, 4] },
           label: { position: r.variance >= 0 ? 'right' : 'left' },
@@ -525,7 +540,7 @@ function render(data, kit) {
   const varianceCell = (status, variance, expected) => html`<span aria-hidden="true" class="dir ${status}" title="${word[status]}">${arrow[status]}</span>
     <span class="visually-hidden">${word[status]}: </span>${fmt.signedMoney(variance)} <span class="dim">(${pctText(variance, expected)})</span>`;
 
-  kit.setHTML('#rows', rows.map(r => html`<tr>
+  kit.setHTML('#rows', kit.clip('jobs', rows, { noun: 'job' }).map(r => html`<tr>
     <th scope="row">${r.job}</th>
     <td class="num" data-label="Variance">${varianceCell(r.status, r.variance, r.expectedCost)}</td>
     <td class="num" data-label="Actual cost">${fmt.money(r.actual)}</td>
@@ -731,13 +746,31 @@ const Cookbook = (() => {
     ruler = ruler || document.createElement('canvas').getContext('2d');
     ruler.font = `13px ${cssVar('--font')}`;
     const longest = Math.max(0, ...names.map(name => ruler.measureText(String(name)).width));
-    return Math.ceil(Math.min(longest + 2, Math.max(84, Math.min(200, plotWidth * 0.36))));
+    return Math.ceil(Math.min(longest + 10, Math.max(84, Math.min(260, plotWidth * 0.36)))); // 8 px of slack: see axis.category
+  }
+  /** Shortens a name to fit a width by cutting the middle, so "Customer — Job" keeps
+      the part that tells two of a customer's jobs apart. */
+  function fitLabel(name, width) {
+    const text = String(name);
+    ruler = ruler || document.createElement('canvas').getContext('2d');
+    ruler.font = `13px ${cssVar('--font')}`;
+    if (ruler.measureText(text).width <= width) return text;
+    let low = 2, high = text.length - 1, best = '\u2026';
+    while (low <= high) {
+      const keep = (low + high) >> 1;
+      const head = Math.ceil(keep / 2);
+      const candidate = `${text.slice(0, head).trimEnd()}\u2026${text.slice(text.length - (keep - head)).trimStart()}`;
+      if (ruler.measureText(candidate).width <= width) { best = candidate; low = keep + 1; } else high = keep - 1;
+    }
+    return best;
   }
   const axis = {
     labelWidth,
-    /** Names down the side. Long ones truncate; pair with grid.left = width + 12. */
+    fitLabel,
+    /** Names down the side. Long ones lose their middle; pair with grid.left = width + 12.
+        Rows are matched by position, so two rows may share a name. */
     category: (names, t, width) => ({
-      type: 'category', data: names, inverse: true,
+      type: 'category', data: names.map(name => fitLabel(name, width - 8)), inverse: true, // a little slack, so the chart never cuts the name a second time
       axisLine: { show: false, onZero: false }, axisTick: { show: false },
       axisLabel: { color: t.ink, fontSize: 13, overflow: 'truncate', width, margin: 10 },
     }),
@@ -769,6 +802,23 @@ const Cookbook = (() => {
     setHTML(node, node.tagName === 'TBODY'
       ? html`<tr><td class="empty" colspan="99">${message}</td></tr>`
       : html`<p class="empty">${message}</p>`);
+  }
+
+  /* Long lists start short. A real account has hundreds of jobs and people, and a
+     page that draws them all is 40,000 pixels tall on a phone. clip() returns the
+     rows to draw now and fills the matching <p class="more" data-more="id"> with a
+     "Show all" button. Rows should arrive already sorted, most important first. */
+  const expanded = new Set();
+  function clip(id, rows, { limit = 25, noun = 'row', plural } = {}) {
+    const host = $(`[data-more="${id}"]`);
+    const all = expanded.has(id) || rows.length <= limit;
+    if (host) {
+      host.hidden = rows.length <= limit;
+      setHTML(host, html`<button class="btn" type="button" data-more-toggle="${id}">${
+        all ? `Show only the first ${limit}` : `Show all ${fmt.count(rows.length, noun, plural)}`
+      }</button> <span class="dim">${all ? '' : `Showing the first ${limit} of ${fmt.int(rows.length)}.`}</span>`);
+    }
+    return all ? rows : rows.slice(0, limit);
   }
 
   function tiles(target, items) {
@@ -852,6 +902,7 @@ const Cookbook = (() => {
     $('#data-note').hidden = !data.note;
     $('[data-action="reset"]').hidden = !fromFile;
     charts.splice(0).forEach(instance => instance.dispose());
+    document.querySelectorAll('[data-more]').forEach(host => { host.hidden = true; }); // clip() brings back the ones still needed
     try {
       dash.render(data, api);
     } catch (error) {
@@ -874,6 +925,7 @@ const Cookbook = (() => {
     }
     state.data = data;
     state.source = source;
+    expanded.clear(); // new data starts with its long lists short again
     $('#data-error').hidden = true;
     draw();
     return problems;
@@ -932,6 +984,12 @@ const Cookbook = (() => {
     document.addEventListener('click', event => {
       const button = event.target.closest('[data-action]');
       if (button && actions[button.dataset.action]) actions[button.dataset.action]();
+      const more = event.target.closest('[data-more-toggle]');
+      if (more) {
+        const id = more.dataset.moreToggle;
+        if (!expanded.delete(id)) expanded.add(id);
+        redraw();
+      }
     });
     picker.addEventListener('change', () => {
       if (picker.files[0]) readFile(picker.files[0]);
@@ -977,7 +1035,7 @@ const Cookbook = (() => {
   }
 
   const redraw = () => { if (state.data) draw(); };
-  const api = { html, esc, setHTML, fmt, sum, tokens, chart, axis, tooltip, tip, tiles, empty, redraw, $ };
+  const api = { html, esc, setHTML, fmt, sum, tokens, chart, axis, tooltip, tip, tiles, empty, clip, redraw, $ };
   return { ...api, validate, load, boot };
 })();
 /* kit:js:end */

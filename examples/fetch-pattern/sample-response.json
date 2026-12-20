@@ -1,22 +1,27 @@
 {
   "sample": true,
-  "tool": "infractions_list",
   "company": "BrightPath Cleaning",
-  "note": "Sample response: invented records for the fictional BrightPath Cleaning, in the flat record shape an MCP tool result takes after JSON parsing. A real response's field names follow the tool that produced it; the shaping pattern is the same.",
-  "records": [
-    { "date": "2026-11-18", "employee": "Maya Torres", "job": "Riverside Office Park", "type": "missed_clock_in" },
-    { "date": "2026-11-20", "employee": "Maya Torres", "job": "Riverside Office Park", "type": "missed_clock_out" },
-    { "date": "2026-11-25", "employee": "Maya Torres", "job": "Northgate Medical Center", "type": "missed_clock_in" },
-    { "date": "2026-11-16", "employee": "Tom Becker", "job": "Northgate Medical Center", "type": "missed_clock_out" },
-    { "date": "2026-11-17", "employee": "Tom Becker", "job": "Northgate Medical Center", "type": "missed_clock_in" },
-    { "date": "2026-11-18", "employee": "Tom Becker", "job": "Northgate Medical Center", "type": "missed_clock_out" },
-    { "date": "2026-11-20", "employee": "Tom Becker", "job": "Northgate Medical Center", "type": "missed_clock_in" },
-    { "date": "2026-11-23", "employee": "Tom Becker", "job": "Elm Street School", "type": "missed_clock_out" },
-    { "date": "2026-11-23", "employee": "Mike Doyle", "job": "Harborview Hotel", "type": "missed_clock_in" },
-    { "date": "2026-11-30", "employee": "Mike Doyle", "job": "Harborview Hotel", "type": "missed_clock_in" },
-    { "date": "2026-11-21", "employee": "Andre Boateng", "job": "Westfield Retail Plaza", "type": "missed_clock_out" },
-    { "date": "2026-11-28", "employee": "Andre Boateng", "job": "Westfield Retail Plaza", "type": "missed_clock_in" },
-    { "date": "2026-11-20", "employee": "Lucia Gomez", "job": "Elm Street School", "type": "missed_clock_out" },
-    { "date": "2026-11-19", "employee": "Priya Nair", "job": "Riverside Office Park", "type": "missed_clock_in" }
-  ]
+  "note": "Sample response: invented records for the fictional BrightPath Cleaning, shaped like the result of the Chronotek connector's infraction detail report (No-Show Alerts and Missed Clock Outs). A real result carries more fields on every row; these are the ones the script reads.",
+  "summary": {
+    "totals": {
+      "infraction_count": 14
+    }
+  },
+  "rows": [
+    {"employee_name": "Maya Torres", "day_local": "2026-11-18", "shift_date_local": "2026-11-18T00:00:00", "jobsite_name": "Riverside Office Park", "type_key": "noshow", "type_name": "No-Show Alert", "severity": "attendance"},
+    {"employee_name": "Maya Torres", "day_local": "2026-11-20", "shift_date_local": "2026-11-20T00:00:00", "jobsite_name": "Riverside Office Park", "type_key": "missedclockout", "type_name": "Missed Clock Out", "severity": "blocker"},
+    {"employee_name": "Maya Torres", "day_local": "2026-11-25", "shift_date_local": "2026-11-25T00:00:00", "jobsite_name": "Northgate Medical Center", "type_key": "noshow", "type_name": "No-Show Alert", "severity": "attendance"},
+    {"employee_name": "Tom Becker", "day_local": "2026-11-16", "shift_date_local": "2026-11-16T00:00:00", "jobsite_name": "Northgate Medical Center", "type_key": "missedclockout", "type_name": "Missed Clock Out", "severity": "blocker"},
+    {"employee_name": "Tom Becker", "day_local": "2026-11-17", "shift_date_local": "2026-11-17T00:00:00", "jobsite_name": "Northgate Medical Center", "type_key": "noshow", "type_name": "No-Show Alert", "severity": "attendance"},
+    {"employee_name": "Tom Becker", "day_local": "2026-11-18", "shift_date_local": "2026-11-18T00:00:00", "jobsite_name": "Northgate Medical Center", "type_key": "missedclockout", "type_name": "Missed Clock Out", "severity": "blocker"},
+    {"employee_name": "Tom Becker", "day_local": "2026-11-20", "shift_date_local": "2026-11-20T00:00:00", "jobsite_name": "Northgate Medical Center", "type_key": "noshow", "type_name": "No-Show Alert", "severity": "attendance"},
+    {"employee_name": "Tom Becker", "day_local": "2026-11-23", "shift_date_local": "2026-11-23T00:00:00", "jobsite_name": "Elm Street School", "type_key": "missedclockout", "type_name": "Missed Clock Out", "severity": "blocker"},
+    {"employee_name": "Mike Doyle", "day_local": "2026-11-23", "shift_date_local": "2026-11-23T00:00:00", "jobsite_name": "Harborview Hotel", "type_key": "noshow", "type_name": "No-Show Alert", "severity": "attendance"},
+    {"employee_name": "Mike Doyle", "day_local": "2026-11-30", "shift_date_local": "2026-11-30T00:00:00", "jobsite_name": "Harborview Hotel", "type_key": "noshow", "type_name": "No-Show Alert", "severity": "attendance"},
+    {"employee_name": "Andre Boateng", "day_local": "2026-11-21", "shift_date_local": "2026-11-21T00:00:00", "jobsite_name": "Westfield Retail Plaza", "type_key": "missedclockout", "type_name": "Missed Clock Out", "severity": "blocker"},
+    {"employee_name": "Andre Boateng", "day_local": "2026-11-28", "shift_date_local": "2026-11-28T00:00:00", "jobsite_name": "Westfield Retail Plaza", "type_key": "noshow", "type_name": "No-Show Alert", "severity": "attendance"},
+    {"employee_name": "Lucia Gomez", "day_local": "2026-11-20", "shift_date_local": "2026-11-20T00:00:00", "jobsite_name": "Elm Street School", "type_key": "missedclockout", "type_name": "Missed Clock Out", "severity": "blocker"},
+    {"employee_name": "Priya Nair", "day_local": "2026-11-19", "shift_date_local": "2026-11-19T00:00:00", "jobsite_name": "Riverside Office Park", "type_key": "noshow", "type_name": "No-Show Alert", "severity": "attendance"}
+  ],
+  "meta": {"resolvedRange": {"start": "2026-11-16", "end": "2026-12-06"}, "timezone": "America/Chicago", "row_count": 14, "rows_returned": 14, "offset": 0}
 }

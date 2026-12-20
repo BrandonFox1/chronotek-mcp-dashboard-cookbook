@@ -136,6 +136,40 @@ test('the prompt in each dashboard is itself a valid example of the shape', () =
   }
 });
 
+/* Three things the first run against a live account taught, kept true from here on. */
+test('prompts that cover a span of weeks ask for complete work weeks', () => {
+  // The connector's "last N weeks" includes the week in progress, where today's shifts count as scheduled before they are worked.
+  for (const name of ['labor-cost-by-location', 'overtime-by-job-rollup', 'scheduled-vs-actual-variance', 'missed-clock-in-heatmap']) {
+    const prompt = promptOf(read(`examples/${name}/index.html`), name);
+    assert.match(prompt, /complete work weeks/, `${name}: prompt should ask for complete work weeks`);
+    assert.match(prompt, /Leave out the week in progress/, `${name}: prompt should leave out the week in progress`);
+    assert.doesNotMatch(prompt, /last (two|four) weeks\b/, `${name}: "the last four weeks" includes the week in progress`);
+  }
+});
+
+test('prompts that list jobs ask for the customer in front of the job name, and for one grouped report', () => {
+  // Job names alone repeat ("Office" at forty customers), and one call per job does not scale.
+  for (const name of ['labor-cost-by-location', 'overtime-by-job-rollup', 'scheduled-vs-actual-variance']) {
+    const prompt = promptOf(read(`examples/${name}/index.html`), name);
+    assert.match(prompt, /Put the customer in front of the job name/, name);
+    assert.match(prompt, /"job": "Customer name \u2014 Job name"/, name);
+    assert.match(prompt, /not one (job|person or one job) at a time/, name);
+  }
+});
+
+test('the exception prompt and the fetch pattern use the connector\u2019s own words', () => {
+  const prompt = promptOf(read('examples/supervisor-exception-view/index.html'), 'supervisor-exception-view');
+  for (const word of ['blocker', 'attendance', 'advisory']) assert.ok(prompt.includes(`"${word}"`), `exception prompt should name "${word}"`);
+  const contract = read('examples/supervisor-exception-view/index.html').match(/severity: 'one of: ([^']+)'/)[1].split(', ');
+  assert.deepEqual(contract, ['blocker', 'attendance', 'advisory', 'red', 'yellow']);
+  const response = JSON.parse(read('examples/fetch-pattern/sample-response.json'));
+  assert.equal(response.rows.length, response.meta.row_count, 'the sample response is a complete result');
+  for (const row of response.rows) {
+    assert.deepEqual(Object.keys(row), ['employee_name', 'day_local', 'shift_date_local', 'jobsite_name', 'type_key', 'type_name', 'severity']);
+    assert.ok(['noshow', 'missedclockout'].includes(row.type_key));
+  }
+});
+
 test('links in the gallery page, README and llms.txt point at files that exist', () => {
   const local = [
     ...[...read('index.html').matchAll(/(?:href|src|srcset)="((?:examples|assets)\/[^"]+)"/g)].map(m => m[1]),

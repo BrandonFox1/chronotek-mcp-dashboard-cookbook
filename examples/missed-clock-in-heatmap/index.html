@@ -179,6 +179,8 @@ h1 { margin: 0; font-size: clamp(24px, 4.2vw, 32px); line-height: 1.15; letter-s
 .chart { width: 100%; }
 .chart-missing { padding: 18px 12px; border: 1px dashed var(--axis); border-radius: 8px; color: var(--ink-2); font-size: 14px; height: auto !important; }
 
+.more { margin: 12px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; }
+
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; padding: 0; list-style: none; font-size: 13px; color: var(--ink-2); }
 .legend li { display: inline-flex; align-items: center; gap: 6px; }
 .key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex: none; }
@@ -314,7 +316,7 @@ tfoot th, tfoot td { font-weight: 650; border-top: 1px solid var(--axis); border
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @media print {
   body { background: #ffffff; }
-  .topbar, .databar .actions, .controls, .recipe, .foot .cta { display: none !important; }
+  .topbar, .databar .actions, .controls, .recipe, .foot .cta, .more { display: none !important; }
   .card, .tile, .databar { break-inside: avoid; border-color: #c8c8c8; }
   .table-wrap { overflow: visible; }
 }
@@ -370,6 +372,7 @@ tfoot th, tfoot td { font-weight: 650; border-top: 1px solid var(--axis); border
         <p class="sub">People are ordered by total misses. The more a cell stands out, the more misses it holds; the bottom row totals each weekday.</p>
       </div>
       <div class="table-wrap"><table class="heat" id="heat"></table></div>
+      <p class="more" data-more="people" hidden></p>
       <div class="scale" id="scale"></div>
     </section>
 
@@ -392,11 +395,14 @@ tfoot th, tfoot td { font-weight: 650; border-top: 1px solid var(--axis); border
           <tbody id="rows"></tbody>
         </table>
       </div>
+      <p class="more" data-more="repeats" hidden></p>
     </section>
   </main>
 
-  <section class="recipe" id="recipe" data-reads="Infractions: missed clock-ins and missed clock-outs for the period, resolved and unresolved">
-<pre id="recipe-prompt">Using the Chronotek connector, get every missed clock-in and missed clock-out for the last four weeks.
+  <section class="recipe" id="recipe" data-reads="Infractions: No-Show Alerts (a scheduled shift with no clock-in) and Missed Clock Outs, with the date of each shift">
+<pre id="recipe-prompt">Using the Chronotek connector, get every missed clock-in and missed clock-out from the last four complete work weeks. Leave out the week in progress. Chronotek records a scheduled shift with no clock-in as a No-Show Alert infraction, and a missed clock-out as a Missed Clock Out infraction. Count both kinds, approved or not. I need the employee and the date of the shift for each one, so use the infraction detail rows.
+
+If that is more rows than the connector will return, use the last two complete work weeks instead, or the last one, and say so in "period".
 
 Reply with only a JSON object in exactly this shape:
 
@@ -411,7 +417,7 @@ Reply with only a JSON object in exactly this shape:
   ]
 }
 
-Each "matrix" entry is [position of the employee in "employees", position of the weekday in "days", number of missed clock events], counting positions from 0. So [0, 4, 1] means the first employee missed one clock event on a Friday. Leave out combinations with no misses. Count missed clock-ins and missed clock-outs together.
+Each "matrix" entry is [position of the employee in "employees", position of the weekday in "days", number of missed clock events], counting positions from 0. So [0, 4, 1] means the first employee missed one clock event on a Friday. The weekday is the day of the shift. Leave out combinations with no misses. Count missed clock-ins and missed clock-outs together.
 
 "repeatOffenders" is optional: for each employee with three or more misses, give the date and job of the most recent one.
 
@@ -527,7 +533,7 @@ function render(data, kit) {
       ${data.days.map(day => html`<th scope="col">${day}</th>`)}
       <th scope="col" class="total">Total</th>
     </tr></thead>
-    <tbody>${people.map(person => html`<tr>
+    <tbody>${kit.clip('people', people, { noun: 'employee' }).map(person => html`<tr>
       <th scope="row">${person.name}</th>
       ${person.counts.map((count, day) => html`<td class="cell${count ? ` h${step(count)}` : ''}" title="${person.name}, ${data.days[day]}: ${fmt.count(count, 'missed clock event')}">${count || html`<span class="visually-hidden">0</span>`}</td>`)}
       <td class="total">${fmt.int(person.total)}</td>
@@ -550,7 +556,7 @@ function render(data, kit) {
     kit.empty('#rows', `Nobody has ${fmt.int(threshold)} or more missed clock events in this period.`);
     return;
   }
-  kit.setHTML('#rows', repeats.map(person => html`<tr>
+  kit.setHTML('#rows', kit.clip('repeats', repeats, { noun: 'person', plural: 'people' }).map(person => html`<tr>
     <th scope="row">${person.name}</th>
     <td class="num" data-label="Misses">${fmt.int(person.total)}</td>
     <td class="num" data-label="Share of all">${fmt.pct((100 * person.total) / grand, 0)}</td>
@@ -744,13 +750,31 @@ const Cookbook = (() => {
     ruler = ruler || document.createElement('canvas').getContext('2d');
     ruler.font = `13px ${cssVar('--font')}`;
     const longest = Math.max(0, ...names.map(name => ruler.measureText(String(name)).width));
-    return Math.ceil(Math.min(longest + 2, Math.max(84, Math.min(200, plotWidth * 0.36))));
+    return Math.ceil(Math.min(longest + 10, Math.max(84, Math.min(260, plotWidth * 0.36)))); // 8 px of slack: see axis.category
+  }
+  /** Shortens a name to fit a width by cutting the middle, so "Customer — Job" keeps
+      the part that tells two of a customer's jobs apart. */
+  function fitLabel(name, width) {
+    const text = String(name);
+    ruler = ruler || document.createElement('canvas').getContext('2d');
+    ruler.font = `13px ${cssVar('--font')}`;
+    if (ruler.measureText(text).width <= width) return text;
+    let low = 2, high = text.length - 1, best = '\u2026';
+    while (low <= high) {
+      const keep = (low + high) >> 1;
+      const head = Math.ceil(keep / 2);
+      const candidate = `${text.slice(0, head).trimEnd()}\u2026${text.slice(text.length - (keep - head)).trimStart()}`;
+      if (ruler.measureText(candidate).width <= width) { best = candidate; low = keep + 1; } else high = keep - 1;
+    }
+    return best;
   }
   const axis = {
     labelWidth,
-    /** Names down the side. Long ones truncate; pair with grid.left = width + 12. */
+    fitLabel,
+    /** Names down the side. Long ones lose their middle; pair with grid.left = width + 12.
+        Rows are matched by position, so two rows may share a name. */
     category: (names, t, width) => ({
-      type: 'category', data: names, inverse: true,
+      type: 'category', data: names.map(name => fitLabel(name, width - 8)), inverse: true, // a little slack, so the chart never cuts the name a second time
       axisLine: { show: false, onZero: false }, axisTick: { show: false },
       axisLabel: { color: t.ink, fontSize: 13, overflow: 'truncate', width, margin: 10 },
     }),
@@ -782,6 +806,23 @@ const Cookbook = (() => {
     setHTML(node, node.tagName === 'TBODY'
       ? html`<tr><td class="empty" colspan="99">${message}</td></tr>`
       : html`<p class="empty">${message}</p>`);
+  }
+
+  /* Long lists start short. A real account has hundreds of jobs and people, and a
+     page that draws them all is 40,000 pixels tall on a phone. clip() returns the
+     rows to draw now and fills the matching <p class="more" data-more="id"> with a
+     "Show all" button. Rows should arrive already sorted, most important first. */
+  const expanded = new Set();
+  function clip(id, rows, { limit = 25, noun = 'row', plural } = {}) {
+    const host = $(`[data-more="${id}"]`);
+    const all = expanded.has(id) || rows.length <= limit;
+    if (host) {
+      host.hidden = rows.length <= limit;
+      setHTML(host, html`<button class="btn" type="button" data-more-toggle="${id}">${
+        all ? `Show only the first ${limit}` : `Show all ${fmt.count(rows.length, noun, plural)}`
+      }</button> <span class="dim">${all ? '' : `Showing the first ${limit} of ${fmt.int(rows.length)}.`}</span>`);
+    }
+    return all ? rows : rows.slice(0, limit);
   }
 
   function tiles(target, items) {
@@ -865,6 +906,7 @@ const Cookbook = (() => {
     $('#data-note').hidden = !data.note;
     $('[data-action="reset"]').hidden = !fromFile;
     charts.splice(0).forEach(instance => instance.dispose());
+    document.querySelectorAll('[data-more]').forEach(host => { host.hidden = true; }); // clip() brings back the ones still needed
     try {
       dash.render(data, api);
     } catch (error) {
@@ -887,6 +929,7 @@ const Cookbook = (() => {
     }
     state.data = data;
     state.source = source;
+    expanded.clear(); // new data starts with its long lists short again
     $('#data-error').hidden = true;
     draw();
     return problems;
@@ -945,6 +988,12 @@ const Cookbook = (() => {
     document.addEventListener('click', event => {
       const button = event.target.closest('[data-action]');
       if (button && actions[button.dataset.action]) actions[button.dataset.action]();
+      const more = event.target.closest('[data-more-toggle]');
+      if (more) {
+        const id = more.dataset.moreToggle;
+        if (!expanded.delete(id)) expanded.add(id);
+        redraw();
+      }
     });
     picker.addEventListener('change', () => {
       if (picker.files[0]) readFile(picker.files[0]);
@@ -990,7 +1039,7 @@ const Cookbook = (() => {
   }
 
   const redraw = () => { if (state.data) draw(); };
-  const api = { html, esc, setHTML, fmt, sum, tokens, chart, axis, tooltip, tip, tiles, empty, redraw, $ };
+  const api = { html, esc, setHTML, fmt, sum, tokens, chart, axis, tooltip, tip, tiles, empty, clip, redraw, $ };
   return { ...api, validate, load, boot };
 })();
 /* kit:js:end */
