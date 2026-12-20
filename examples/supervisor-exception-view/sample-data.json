@@ -1,1 +1,72 @@
-{"company":"BrightPath Cleaning","date":"Monday 2026-12-14, morning review","exceptions":[{"detail":"No clock-out recorded. Timecard is open and blocks payroll for the period.","employee":"Tom Becker","job":"Northgate Medical Center","severity":"red","type":"Missed clock-out","when":"Fri 2026-12-11, shift started 6:00 PM"},{"detail":"Scheduled shift, no clock-in and no call recorded. Job is uncovered until a stand-in is assigned in Chronotek.","employee":"Mike Doyle","job":"Harborview Hotel","severity":"red","type":"No-show","when":"Mon 2026-12-14, shift started 5:00 AM"},{"detail":"Clock-in recorded, no clock-out. Third missed clock event for this employee in four weeks.","employee":"Maya Torres","job":"Riverside Office Park","severity":"red","type":"Missed clock-out","when":"Wed 2026-12-09, shift started 7:00 PM"},{"detail":"Within tolerance for pay, outside the site's on-time standard.","employee":"Andre Boateng","job":"Westfield Retail Plaza","severity":"yellow","type":"Late clock-in","when":"Sat 2026-12-12, 22 minutes late"},{"detail":"Second early departure this month at this job.","employee":"Lucia Gomez","job":"Elm Street School","severity":"yellow","type":"Early clock-out","when":"Fri 2026-12-11, 18 minutes early"},{"detail":"Time worked with no matching schedule entry — confirm it was authorized before payroll.","employee":"Sara Lindqvist","job":"City Library Central","severity":"yellow","type":"Unscheduled shift worked","when":"Sun 2026-12-13, 3.5 hours"},{"detail":"38.5 hours by Thursday with two shifts remaining.","employee":"James Okafor","job":"Northgate Medical Center","severity":"yellow","type":"Approaching overtime","when":"Week of Dec 7"}],"note":"Sample data — fictional company, employees, and jobs. Red = payroll blocker (payroll cannot close cleanly until a person resolves it in Chronotek). Yellow = warning to review."}
+{
+  "sample": true,
+  "company": "BrightPath Cleaning",
+  "period": "Monday 2026-12-14, morning review",
+  "asOf": "2026-12-14",
+  "note": "Sample data: fictional company, employees, and jobs.",
+  "exceptions": [
+    {
+      "severity": "red",
+      "type": "Missed clock-out",
+      "employee": "Tom Becker",
+      "job": "Northgate Medical Center",
+      "date": "2026-12-11",
+      "when": "Fri 2026-12-11, shift started 6:00 PM",
+      "detail": "No clock-out recorded. Timecard is open and blocks payroll for the period."
+    },
+    {
+      "severity": "red",
+      "type": "No-show",
+      "employee": "Mike Doyle",
+      "job": "Harborview Hotel",
+      "date": "2026-12-14",
+      "when": "Mon 2026-12-14, shift started 5:00 AM",
+      "detail": "Scheduled shift, no clock-in and no call recorded. Job is uncovered until a stand-in is assigned in Chronotek."
+    },
+    {
+      "severity": "red",
+      "type": "Missed clock-out",
+      "employee": "Maya Torres",
+      "job": "Riverside Office Park",
+      "date": "2026-12-09",
+      "when": "Wed 2026-12-09, shift started 7:00 PM",
+      "detail": "Clock-in recorded, no clock-out. Ninth missed clock event for this employee in four weeks."
+    },
+    {
+      "severity": "yellow",
+      "type": "Late clock-in",
+      "employee": "Andre Boateng",
+      "job": "Westfield Retail Plaza",
+      "date": "2026-12-12",
+      "when": "Sat 2026-12-12, 22 minutes late",
+      "detail": "Within tolerance for pay, outside the site's on-time standard."
+    },
+    {
+      "severity": "yellow",
+      "type": "Early clock-out",
+      "employee": "Lucia Gomez",
+      "job": "Elm Street School",
+      "date": "2026-12-11",
+      "when": "Fri 2026-12-11, 18 minutes early",
+      "detail": "Second early departure this month at this job."
+    },
+    {
+      "severity": "yellow",
+      "type": "Unscheduled shift worked",
+      "employee": "Sara Lindqvist",
+      "job": "City Library Central",
+      "date": "2026-12-13",
+      "when": "Sun 2026-12-13, 3.5 hours",
+      "detail": "Time worked with no matching schedule entry: confirm it was authorized before payroll."
+    },
+    {
+      "severity": "yellow",
+      "type": "Near overtime",
+      "employee": "James Okafor",
+      "job": "Northgate Medical Center",
+      "date": "2026-12-12",
+      "when": "Week of Dec 7",
+      "detail": "Closed the week at 39.75 hours after 42.25 the week before. One long shift from overtime again."
+    }
+  ]
+}

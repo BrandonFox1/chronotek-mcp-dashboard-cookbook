@@ -2,72 +2,955 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Schedule Coverage Board — BrightPath Cleaning (sample)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schedule Coverage Board | Chronotek MCP Dashboard Cookbook</title>
+<meta name="description" content="The week at a glance: who is scheduled where, with open shifts, stand-in slots and overlaps called out. A starter dashboard for Chronotek data, running on invented sample data.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d7fc6'/%3E%3Cpath d='M9 22v-8M16 22V9M23 22v-5' stroke='%23fff' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
-  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 980px; padding: 0 1rem; color: #1c2733; }
-  h1 { font-size: 1.4rem; margin-bottom: 0.2rem; }
-  .sub { color: #5a6a78; margin-top: 0; }
-  .alert { background: #fdf0ef; border: 1px solid #e5b6b3; border-radius: 6px; padding: 0.6rem 0.9rem; }
-  table { border-collapse: collapse; width: 100%; margin-top: 1rem; font-size: 0.88rem; }
-  th, td { border: 1px solid #d5dde4; padding: 0.45rem 0.5rem; text-align: left; }
-  th { background: #f2f5f8; }
-  td.open { background: #fdeceb; font-weight: 700; color: #b3261e; }
-  td.any { background: #fff6d9; }
-  td.overlap { background: #fdeceb; font-weight: 600; }
-  td.closed { background: #f2f5f8; color: #8a97a3; text-align: center; }
-  .job small { color: #5a6a78; display: block; }
+/* kit:css:start */
+/* Shared look for every dashboard in this cookbook.
+   Canonical copy: kit/kit.css. `npm run sync` stamps it into each example,
+   so every example stays a single self-contained HTML file. */
+
+/* ---- Tokens: one place where light and dark swap ---------------------- */
+:root {
+  color-scheme: light dark;
+  --page: #f4f6f9;
+  --surface: #ffffff;
+  --surface-2: #f4f6f9;
+  --ink: #16202a;
+  --ink-2: #566472;
+  --line: #e4e8ed;
+  --axis: #c1c9d2;
+  --border: rgba(22, 32, 42, 0.12);
+  --accent: #0d7fc6;
+  --accent-ink: #0a67a3;
+  --accent-wash: #e8f3fb;
+
+  /* Chart colors. Each one has a single job; see the README's "Design notes". */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --muted-mark: #b9c1ca;      /* context series, "everything else" */
+  --over: #ec4647;            /* above plan / above schedule */
+  --under: #257de0;           /* below plan / below schedule */
+  --neutral-mark: #aab3bd;    /* inside tolerance */
+  --critical: #dc3c3d;
+  --serious: #f18a59;
+  --warning: #fbb315;
+  --good: #0aac23;
+
+  /* Sequential ramp for counts: one hue, more is darker. */
+  --seq-1: #cce3fd; --seq-1-ink: #0b0b0b;
+  --seq-2: #9dc8f7; --seq-2-ink: #0b0b0b;
+  --seq-3: #6aabf1; --seq-3-ink: #0b0b0b;
+  --seq-4: #338ced; --seq-4-ink: #0b0b0b;
+  --seq-5: #2370cd; --seq-5-ink: #ffffff;
+  --seq-6: #1757ac; --seq-6-ink: #ffffff;
+  --seq-7: #0e3d7e; --seq-7-ink: #ffffff;
+
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0e141a;
+    --surface: #171f27;
+    --surface-2: #1e2832;
+    --ink: #e9eef3;
+    --ink-2: #9aa7b4;
+    --line: #26313c;
+    --axis: #3d4a57;
+    --border: rgba(233, 238, 243, 0.14);
+    --accent: #3d9ddb;
+    --accent-ink: #6bb8ea;
+    --accent-wash: #142a3a;
+
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --series-5: #e24d8b;
+    --muted-mark: #4d5a67;
+    --over: #eb6263;
+    --under: #338ced;
+    --neutral-mark: #5d6a77;
+
+    /* Same ramp, anchored the other way: near-zero recedes into the dark surface. */
+    --seq-1: #0e3d7e; --seq-1-ink: #ffffff;
+    --seq-2: #1757ac; --seq-2-ink: #ffffff;
+    --seq-3: #2370cd; --seq-3-ink: #ffffff;
+    --seq-4: #338ced; --seq-4-ink: #0b0b0b;
+    --seq-5: #6aabf1; --seq-5-ink: #0b0b0b;
+    --seq-6: #9dc8f7; --seq-6-ink: #0b0b0b;
+    --seq-7: #cce3fd; --seq-7-ink: #0b0b0b;
+  }
+}
+
+/* ---- Page frame -------------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 15px/1.5 var(--font);
+}
+.wrap { max-width: 1040px; margin: 0 auto; padding: 18px 16px 56px; }
+a { color: var(--accent-ink); text-underline-offset: 2px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+[hidden] { display: none !important; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+
+.topbar {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+  font-size: 13px; color: var(--ink-2); margin-bottom: 22px;
+}
+.topbar a { text-decoration: none; font-weight: 600; }
+.topbar a:hover { text-decoration: underline; }
+.topbar .book { font-family: var(--mono); font-size: 12px; letter-spacing: 0.02em; text-align: right; }
+
+.eyebrow {
+  margin: 0 0 6px; font: 600 12px/1.3 var(--mono);
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2);
+}
+h1 { margin: 0; font-size: clamp(24px, 4.2vw, 32px); line-height: 1.15; letter-spacing: -0.015em; }
+.lede { margin: 8px 0 0; max-width: 68ch; color: var(--ink-2); font-size: 16px; }
+
+/* ---- Data bar: what you are looking at, and how to swap it ------------- */
+.databar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+  margin: 20px 0 0; padding: 10px 12px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+}
+.databar .meta { flex: 1 1 220px; min-width: 0; font-size: 14px; }
+.databar .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.datanote { margin: 8px 2px 0; font-size: 13px; color: var(--ink-2); }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  padding: 3px 9px; border-radius: 999px;
+  font: 600 11.5px/1.4 var(--mono); letter-spacing: 0.04em; text-transform: uppercase;
+  background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--border);
+}
+.badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--muted-mark); }
+.badge.own { background: var(--accent-wash); color: var(--ink); border-color: transparent; }
+.badge.own::before { background: var(--accent); }
+
+.btn {
+  appearance: none; cursor: pointer;
+  font: 600 13.5px/1.2 var(--font); color: var(--ink);
+  padding: 8px 12px; min-height: 36px; border-radius: 8px;
+  background: var(--surface); border: 1px solid var(--axis);
+}
+.btn:hover { border-color: var(--ink-2); }
+.btn.primary { background: var(--accent-ink); border-color: var(--accent-ink); color: #ffffff; }
+.btn.primary:hover { filter: brightness(0.94); }
+@media (prefers-color-scheme: dark) { .btn.primary { color: #06131d; } }
+
+.banner {
+  margin: 12px 0 0; padding: 12px 14px; border-radius: 10px;
+  background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--critical);
+  font-size: 14px;
+}
+.banner strong { display: block; margin-bottom: 2px; }
+.banner ul { margin: 6px 0 0; padding-left: 18px; }
+.banner code { font-family: var(--mono); font-size: 0.92em; }
+
+/* ---- Headline numbers --------------------------------------------------- */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 16px 0 0; }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; min-width: 0; }
+.tile-label { margin: 0; font-size: 13px; color: var(--ink-2); }
+.tile-value { margin: 2px 0 0; font-size: 28px; font-weight: 650; line-height: 1.2; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.tile-value.small { font-size: 20px; line-height: 1.3; padding-top: 5px; }
+.tile-sub { margin: 2px 0 0; font-size: 13px; color: var(--ink-2); }
+
+/* ---- Cards, charts, tables ---------------------------------------------- */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 12px 0 0; }
+.card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; margin-bottom: 10px; }
+.card h2 { margin: 0; font-size: 16px; line-height: 1.3; }
+.card .sub { margin: 2px 0 0; font-size: 13px; color: var(--ink-2); flex-basis: 100%; }
+.chart { width: 100%; }
+.chart-missing { padding: 18px 12px; border: 1px dashed var(--axis); border-radius: 8px; color: var(--ink-2); font-size: 14px; height: auto !important; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; padding: 0; list-style: none; font-size: 13px; color: var(--ink-2); }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.key.line { height: 3px; width: 16px; border-radius: 2px; }
+
+/* position: relative keeps visually-hidden text inside a wide table from widening the whole page. */
+.table-wrap { position: relative; overflow-x: auto; margin: 0 -16px; }
+.table-wrap:last-child { margin-bottom: -16px; padding-bottom: 4px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { padding: 9px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th:first-child, td:first-child { padding-left: 16px; }
+th:last-child, td:last-child { padding-right: 16px; }
+thead th { font-size: 12.5px; font-weight: 600; color: var(--ink-2); background: var(--surface-2); border-top: 1px solid var(--line); white-space: nowrap; }
+tbody th { font-weight: 600; }
+tbody tr:last-child > * { border-bottom: 0; }
+tfoot th, tfoot td { font-weight: 650; border-top: 1px solid var(--axis); border-bottom: 0; background: var(--surface-2); }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dim { color: var(--ink-2); }
+.empty { padding: 20px 16px; color: var(--ink-2); font-size: 14px; }
+
+/* Status always travels as shape + word, never as color alone. The shape is
+   decoration (empty alt text where supported); the word carries the meaning. */
+.tag {
+  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 650; line-height: 1.6;
+  color: var(--ink); background: var(--surface-2);
+}
+.tag::before { content: "\25CF"; content: "\25CF" / ""; font-size: 10px; color: var(--muted-mark); }
+.tag.critical { background: color-mix(in srgb, var(--critical) 14%, var(--surface)); }
+.tag.critical::before { content: "\25A0"; content: "\25A0" / ""; color: var(--critical); }
+.tag.serious { background: color-mix(in srgb, var(--serious) 20%, var(--surface)); }
+.tag.serious::before { content: "\25C6"; content: "\25C6" / ""; color: var(--serious); }
+.tag.warning { background: color-mix(in srgb, var(--warning) 24%, var(--surface)); }
+.tag.warning::before { content: "\25B2"; content: "\25B2" / ""; color: color-mix(in srgb, var(--warning) 78%, var(--ink)); }
+.tag.over::before { content: "\25B2"; content: "\25B2" / ""; color: var(--over); }
+.tag.under::before { content: "\25BC"; content: "\25BC" / ""; color: var(--under); }
+.tag.ok::before { content: "\25CF"; content: "\25CF" / ""; color: var(--neutral-mark); }
+
+/* Direction marker beside a signed number: the arrow wears the color, the number stays ink. */
+.dir { display: inline-block; width: 1em; font-size: 0.72em; text-align: center; }
+.dir.over { color: var(--over); }
+.dir.under { color: var(--under); }
+.dir.ok { color: var(--neutral-mark); }
+
+/* Small controls */
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 16px 0 0; }
+.seg { display: inline-flex; border: 1px solid var(--axis); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button {
+  appearance: none; border: 0; background: transparent; color: var(--ink); cursor: pointer;
+  font: 600 13px/1.2 var(--font); padding: 8px 12px; min-height: 36px;
+}
+.seg button + button { border-left: 1px solid var(--axis); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.field {
+  font: 14px/1.2 var(--font); color: var(--ink); background: var(--surface);
+  border: 1px solid var(--axis); border-radius: 8px; padding: 8px 10px; min-height: 36px; max-width: 100%;
+}
+.check { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.check input { width: 16px; height: 16px; accent-color: var(--accent); }
+
+/* ---- The recipe card: how to cook this with your own data --------------- */
+.recipe {
+  margin: 28px 0 0; padding: 18px 18px 20px;
+  background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--accent); border-radius: 4px 4px 12px 12px;
+}
+.recipe h2 { margin: 0; font-size: 18px; }
+.recipe .reads { margin: 4px 0 0; font-size: 14px; color: var(--ink-2); }
+.recipe ol { margin: 14px 0 0; padding: 0; list-style: none; counter-reset: step; }
+.recipe ol > li { counter-increment: step; position: relative; padding: 0 0 16px 38px; }
+.recipe ol > li:last-child { padding-bottom: 0; }
+.recipe ol > li::before {
+  content: counter(step); position: absolute; left: 0; top: -1px;
+  width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center;
+  font: 600 13px/1 var(--mono); color: var(--accent-ink); background: var(--accent-wash);
+}
+.recipe .step-title { margin: 0; font-weight: 650; }
+.recipe .step-body { margin: 2px 0 0; color: var(--ink-2); font-size: 14px; }
+.recipe .step-actions { margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.recipe .said { font-size: 13px; color: var(--ink-2); }
+/* The prompt sits on ruled lines, like a card pulled from a recipe box. */
+.recipe pre {
+  margin: 10px 0 0; padding: 0 12px; max-height: 17em; overflow: auto;
+  font: 13px/1.7em var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink);
+  background-color: var(--surface-2);
+  background-image: linear-gradient(transparent calc(1.7em - 1px), var(--line) 0);
+  background-size: 100% 1.7em; background-attachment: local;
+  border: 1px solid var(--line); border-radius: 6px;
+}
+
+.foot { margin: 28px 2px 0; font-size: 13px; color: var(--ink-2); }
+.foot p { margin: 0 0 6px; max-width: 78ch; }
+
+/* A table marked .stack turns into one block per row on a phone: the row's name
+   on top, then "label ... value" lines, so nothing hides off the right edge.
+   Each cell names its column with data-label. */
+@media (max-width: 680px) {
+  table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table.stack, table.stack tbody, table.stack tfoot, table.stack tr, table.stack th, table.stack td { display: block; }
+  table.stack tr { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  table.stack tbody tr:last-child { border-bottom: 0; }
+  table.stack tr > * { padding: 0; border: 0; background: none; }
+  table.stack tr > th { font-size: 15px; padding-bottom: 4px; }
+  table.stack td { text-align: right; overflow: hidden; padding: 2px 0; white-space: normal; }
+  table.stack td::before { content: attr(data-label); float: left; margin-right: 16px; color: var(--ink-2); font-size: 13.5px; }
+  table.stack td:empty { display: none; }
+  table.stack tfoot tr { background: var(--surface-2); border-top: 1px solid var(--axis); }
+  table.stack .empty { text-align: left; padding: 8px 0; }
+}
+
+/* Drop target shown while a file is dragged over the page */
+.dropping::after {
+  content: "Drop the JSON file to load it"; position: fixed; inset: 12px; z-index: 50;
+  display: grid; place-items: center; font: 650 20px/1.2 var(--font); color: var(--ink);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border: 3px dashed var(--accent); border-radius: 16px;
+}
+
+@media (max-width: 560px) {
+  .wrap { padding: 14px 12px 48px; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .tile { padding: 12px; }
+  .tile-value { font-size: 24px; }
+  .tile-value.small { font-size: 17px; }
+  .card { padding: 14px 12px; }
+  .table-wrap { margin: 0 -12px; }
+  .table-wrap:last-child { margin-bottom: -14px; }
+  th:first-child, td:first-child { padding-left: 12px; }
+  th:last-child, td:last-child { padding-right: 12px; }
+  .topbar .book { display: none; }
+  .recipe { padding: 16px 14px 18px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media print {
+  body { background: #ffffff; }
+  .topbar, .databar .actions, .controls, .recipe, .foot .cta { display: none !important; }
+  .card, .tile, .databar { break-inside: avoid; border-color: #c8c8c8; }
+  .table-wrap { overflow: visible; }
+}
+/* kit:css:end */
+
+/* This page */
+.board { font-size: 13.5px; }
+.board th, .board td { border-right: 1px solid var(--line); min-width: 112px; }
+.board th:last-child, .board td:last-child { border-right: 0; }
+.board thead th { text-align: left; }
+.board tbody th { position: sticky; left: 0; z-index: 1; background: var(--surface); min-width: 148px; max-width: 190px; box-shadow: 1px 0 0 var(--line); }
+.board tbody th small { display: block; font-weight: 400; color: var(--ink-2); font-size: 12.5px; white-space: nowrap; }
+.board td small { display: block; margin-top: 2px; color: var(--ink-2); font-size: 12.5px; }
+.board td.open { background: color-mix(in srgb, var(--critical) 8%, var(--surface)); }
+.board td.any { background: color-mix(in srgb, var(--warning) 12%, var(--surface)); }
+.board td.overlap { background: color-mix(in srgb, var(--serious) 12%, var(--surface)); }
+.board td.closed { color: var(--ink-2); text-align: center; }
+.board tfoot th { position: sticky; left: 0; z-index: 1; box-shadow: 1px 0 0 var(--line); }
+.board tfoot td { font-weight: 500; font-size: 13px; }
+.board-legend { gap: 8px 18px; }
+.foot-note { margin: 12px 0 0; font-size: 13px; color: var(--ink-2); }
+@media (max-width: 560px) {
+  .board th, .board td { min-width: 96px; }
+  .board tbody th { min-width: 112px; max-width: 124px; }
+  .board tbody th small { white-space: normal; }
+}
 </style>
 </head>
 <body>
-<h1>Schedule Coverage Board</h1>
-<p class="sub" id="subtitle">Loading sample data…</p>
-<p class="alert" id="alerts"></p>
-<table>
-  <thead><tr id="head"></tr></thead>
-  <tbody id="rows"></tbody>
-</table>
+<div class="wrap">
+  <header class="page-head">
+    <p class="eyebrow">Chronotek data: Schedules &amp; Coverage</p>
+    <h1>Schedule Coverage Board</h1>
+    <p class="lede">The week on one grid, with the three things a supervisor hunts for called out: shifts nobody holds, stand-in slots with no named person, and slots two people hold.</p>
+  </header>
+
+  <main>
+    <section class="tiles" id="tiles" aria-label="Headline numbers"></section>
+
+    <div class="controls">
+      <label class="check"><input type="checkbox" id="only-gaps"> Only show jobs that need attention</label>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Who is scheduled where</h2>
+        <p class="sub" id="board-sub"></p>
+      </div>
+      <ul class="legend board-legend" aria-label="Legend">
+        <li><span class="tag critical">Open</span> nobody assigned yet</li>
+        <li><span class="tag warning">Stand-in</span> covered, but by no named person</li>
+        <li><span class="tag serious">Overlap</span> two people hold one slot</li>
+        <li><span class="dim">&mdash;</span> not scheduled that day</li>
+      </ul>
+      <div class="table-wrap"><table class="board" id="board"></table></div>
+      <p class="foot-note">This board only shows coverage. Assigning a stand-in or settling an overlap happens in Chronotek, by a person.</p>
+    </section>
+  </main>
+
+  <section class="recipe" id="recipe" data-reads="Schedules &amp; Coverage: the week's schedules by job, coverage gaps, and stand-in assignments">
+<pre id="recipe-prompt">Using the Chronotek connector, get next week's schedule for every job, including open shifts, stand-in (*Any Employee) slots, and any slot two people hold.
+
+Reply with only a JSON object in exactly this shape, with one entry in "rows" for each job and shift:
+
+{
+  "company": "My company name",
+  "period": "Week of Dec 14 to Dec 20, 2026",
+  "days": ["Mon 14", "Tue 15", "Wed 16", "Thu 17", "Fri 18", "Sat 19", "Sun 20"],
+  "rows": [
+    {
+      "job": "Job name",
+      "shift": "6:00 PM to 10:00 PM",
+      "cells": [
+        { "type": "assigned", "employee": "Employee name" },
+        { "type": "open" },
+        { "type": "any", "employee": "*Any Employee" },
+        { "type": "overlap", "employee": "First name / Second name" },
+        { "type": "closed" },
+        { "type": "closed" },
+        { "type": "closed" }
+      ]
+    }
+  ]
+}
+
+Every row needs exactly one cell per day, in the same order as "days". "type" must be one of: "assigned" (a named person holds the shift), "open" (nobody assigned), "any" (a stand-in slot with no named person), "overlap" (two people hold the same slot), "closed" (no shift that day).
+
+If you cannot get a field, tell me instead of guessing.</pre>
+  </section>
+</div>
 
 <script>
 /* =====================================================================
-   ADAPTER STUB — where live data replaces the sample
+   1. ADAPTER STUB: where live data replaces the sample
    ---------------------------------------------------------------------
-   This dashboard reads ONE JSON object with the shape of sample-data.json.
-   To use your own Chronotek data, ask your AI assistant (with the
-   Chronotek connector added) to fetch the week's schedules by job plus
-   coverage gaps and shape them into the same object:
-     { days, rows: [{ job, shift,
-         cells: [{ employee, type: "assigned"|"open"|"any"|"overlap"|"closed" }] }] }
-   then return that object from loadData() instead of the fetch below.
+   This dashboard reads ONE JSON object shaped like sample-data.json.
+   Three ways to give it your own Chronotek data, easiest first:
+     a) Click "Load your JSON" on the page and pick a file. No code.
+     b) Replace sample-data.json with your own file of the same shape.
+     c) Return the object from loadData() below, from wherever you keep it.
    The connector is read-only; this dashboard never writes anything
-   and never assigns anyone — coverage is fixed in Chronotek.
+   and never assigns anyone. Coverage is fixed in Chronotek.
    ===================================================================== */
 async function loadData() {
-  const res = await fetch('sample-data.json');
-  return res.json();
+  const response = await fetch('sample-data.json');
+  if (!response.ok) throw new Error(`sample-data.json answered HTTP ${response.status}`);
+  return response.json();
 }
 
-loadData().then(data => {
-  document.getElementById('subtitle').textContent =
-    `${data.company} · ${data.week} · ${data.note}`;
+/* =====================================================================
+   2. THE SHAPE THIS DASHBOARD READS
+   A key ending in ? is optional. Every file may also carry company,
+   period and note (shown above the dashboard).
+   ===================================================================== */
+const CONTRACT = {
+  days: ['string'],                 // column labels, one per day
+  rows: [{
+    job: 'string',
+    'shift?': 'string',             // shown under the job name
+    cells: [{                       // exactly one per day, in order
+      type: 'one of: assigned, open, any, overlap, closed',
+      'employee?': 'string',        // needed for assigned, any and overlap
+    }],
+  }],
+};
+function check(data) {
+  const problems = [];
+  data.rows.forEach((row, r) => {
+    if (row.cells.length !== data.days.length) problems.push(`rows[${r}].cells has ${row.cells.length} cells, but "days" lists ${data.days.length} days`);
+    row.cells.forEach((cell, c) => {
+      if (['assigned', 'overlap'].includes(cell.type) && !cell.employee) problems.push(`rows[${r}].cells[${c}] is "${cell.type}" but names no employee`);
+    });
+  });
+  return problems;
+}
 
-  let opens = 0, overlaps = 0;
-  data.rows.forEach(r => r.cells.forEach(c => {
-    if (c.type === 'open') opens++;
-    if (c.type === 'overlap') overlaps++;
-  }));
-  document.getElementById('alerts').textContent =
-    `${opens} open shift${opens === 1 ? '' : 's'} uncovered · ${overlaps} overlap${overlaps === 1 ? '' : 's'} to resolve — both are fixed in Chronotek, not here.`;
+let onlyGaps = false;
+document.getElementById('only-gaps').addEventListener('change', event => { onlyGaps = event.target.checked; Cookbook.redraw(); });
 
-  document.getElementById('head').innerHTML =
-    '<th>Job</th>' + data.days.map(d => `<th>${d}</th>`).join('');
+/* =====================================================================
+   3. DRAW IT
+   ===================================================================== */
+function render(data, kit) {
+  const { html, fmt } = kit;
+  const NEEDS = ['open', 'any', 'overlap'];
+  const count = type => data.rows.reduce((n, row) => n + row.cells.filter(cell => cell.type === type).length, 0);
+  const open = count('open'), standIn = count('any'), overlap = count('overlap'), assigned = count('assigned');
+  const scheduled = open + standIn + overlap + assigned;
 
-  document.getElementById('rows').innerHTML = data.rows.map(r =>
-    `<tr><td class="job">${r.job}<small>${r.shift}</small></td>` +
-    r.cells.map(c => c.type === 'closed'
-      ? '<td class="closed">—</td>'
-      : `<td class="${c.type}">${c.type === 'open' ? 'OPEN' : c.employee}</td>`).join('') +
-    '</tr>').join('');
-});
+  kit.tiles('#tiles', [
+    { label: 'Open shifts', value: fmt.int(open), sub: 'nobody assigned yet' },
+    { label: 'Stand-in slots', value: fmt.int(standIn), sub: 'covered by no named person' },
+    { label: 'Overlaps', value: fmt.int(overlap), sub: 'two people on one slot' },
+    { label: 'Held by a named person', value: scheduled ? fmt.pct((100 * (assigned + overlap)) / scheduled, 0) : '\u2014', sub: `${fmt.int(assigned + overlap)} of ${fmt.count(scheduled, 'shift')}` },
+  ]);
+
+  const parts = [
+    open && fmt.count(open, 'open shift'),
+    overlap && fmt.count(overlap, 'overlap'),
+    standIn && fmt.count(standIn, 'stand-in slot'),
+  ].filter(Boolean);
+  kit.$('#board-sub').textContent = parts.length
+    ? `${parts.join(', ')} to settle in Chronotek this week.`
+    : 'Every shift this week is held by one named person.';
+
+  const rows = data.rows.filter(row => !onlyGaps || row.cells.some(cell => NEEDS.includes(cell.type)));
+  if (!data.rows.length || !data.days.length) {
+    kit.setHTML('#board', html`<tbody><tr><td class="empty">This file has no jobs or no days in it.</td></tr></tbody>`);
+    return;
+  }
+
+  const cellHtml = cell => {
+    if (cell.type === 'closed') return html`<td class="closed"><span aria-hidden="true">\u2014</span><span class="visually-hidden">Not scheduled</span></td>`;
+    if (cell.type === 'open') return html`<td class="open"><span class="tag critical">Open</span></td>`;
+    if (cell.type === 'any') return html`<td class="any"><span class="tag warning">Stand-in</span> <small>${cell.employee || 'No named person'}</small></td>`;
+    if (cell.type === 'overlap') return html`<td class="overlap"><span class="tag serious">Overlap</span> <small>${cell.employee}</small></td>`;
+    return html`<td>${cell.employee}</td>`;
+  };
+  const dayNote = day => {
+    const tally = type => data.rows.filter(row => row.cells[day].type === type).length;
+    const notes = [
+      tally('open') && `${tally('open')} open`,
+      tally('overlap') && fmt.count(tally('overlap'), 'overlap'),
+      tally('any') && `${tally('any')} stand-in`,
+    ].filter(Boolean);
+    return notes.length ? notes.join(', ') : html`<span class="dim">\u2014</span>`;
+  };
+
+  kit.setHTML('#board', html`
+    <caption class="visually-hidden">Scheduled employee for each job on each day of the week</caption>
+    <thead><tr><th scope="col">Job</th>${data.days.map(day => html`<th scope="col">${day}</th>`)}</tr></thead>
+    <tbody>${rows.length
+      ? rows.map(row => html`<tr>
+          <th scope="row">${row.job} ${row.shift ? html`<small>${row.shift}</small>` : ''}</th>
+          ${row.cells.map(cellHtml)}
+        </tr>`)
+      : html`<tr><td class="empty" colspan="${data.days.length + 1}">No job needs attention this week.</td></tr>`}</tbody>
+    <tfoot><tr><th scope="row">Needs attention</th>${data.days.map((_, day) => html`<td>${dayNote(day)}</td>`)}</tr></tfoot>`);
+}
+</script>
+<script>
+/* kit:js:start */
+/* Shared behavior for every dashboard in this cookbook: safe rendering,
+   number formatting, data checks, "load your own JSON", and chart plumbing.
+   Canonical copy: kit/kit.js. `npm run sync` stamps it into each example,
+   so every example stays a single self-contained HTML file. */
+const Cookbook = (() => {
+  'use strict';
+
+  /* ---- Safe HTML ---------------------------------------------------------
+     Names, notes and details come from real accounts, so they are treated as
+     untrusted text. html`...` escapes every value dropped into it; only
+     another html`...` fragment passes through unescaped. */
+  const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ESCAPES[ch]);
+  class SafeHtml {
+    constructor(text) { this.text = text; }
+    toString() { return this.text; }
+  }
+  const flatten = value =>
+    Array.isArray(value) ? value.map(flatten).join('')
+    : value instanceof SafeHtml ? value.text
+    : value === null || value === undefined || value === false ? ''
+    : esc(value);
+  const html = (strings, ...values) => new SafeHtml(
+    strings.reduce((out, part, i) => out + part + (i < values.length ? flatten(values[i]) : ''), ''));
+  const $ = target => (typeof target === 'string' ? document.querySelector(target) : target);
+  const setHTML = (target, content) => { $(target).innerHTML = flatten(content); };
+
+  /* ---- Numbers ------------------------------------------------------------ */
+  const MINUS = '\u2212';
+  const roundTo = (n, digits) => {
+    const factor = 10 ** digits;
+    // Halves round away from zero, so +$1,234.50 and -$1,234.50 print as the same amount.
+    const rounded = (Math.sign(n) * Math.round(Math.abs(n) * factor)) / factor;
+    return rounded === 0 ? 0 : rounded; // never "-0"
+  };
+  const plain = (n, min, max) =>
+    new Intl.NumberFormat('en-US', { minimumFractionDigits: min, maximumFractionDigits: max }).format(Math.abs(n));
+  const lead = (n, showPlus) => (n < 0 ? MINUS : n > 0 && showPlus ? '+' : '');
+  const fmt = {
+    int: n => { const r = roundTo(n, 0); return lead(r) + plain(r, 0, 0); },
+    num: (n, digits = 1) => { const r = roundTo(n, digits); return lead(r) + plain(r, 0, digits); },
+    pct: (n, digits = 1) => { const r = roundTo(n, digits); return lead(r) + plain(r, digits, digits) + '%'; },
+    money: n => { const r = roundTo(n, 0); return lead(r) + '$' + plain(r, 0, 0); },
+    rate: n => { const r = roundTo(n, 2); return lead(r) + '$' + plain(r, 2, 2); },
+    signedNum: (n, digits = 1) => { const r = roundTo(n, digits); return lead(r, true) + plain(r, 0, digits); },
+    signedPct: (n, digits = 1) => { const r = roundTo(n, digits); return lead(r, true) + plain(r, digits, digits) + '%'; },
+    signedMoney: n => { const r = roundTo(n, 0); return lead(r, true) + '$' + plain(r, 0, 0); },
+    count: (n, one, many) => `${fmt.int(n)} ${n === 1 ? one : many || one + 's'}`,
+  };
+  const sum = list => list.reduce((total, n) => total + n, 0);
+
+  /* ---- Data checks -----------------------------------------------------------
+     A contract is a plain object that mirrors the JSON a dashboard reads:
+       { jobs: [{ job: 'string', hours: 'number', 'actualCost?': 'number' }] }
+     A trailing ? on a key marks it optional. Types: 'string', 'number',
+     'boolean', or 'one of: a, b, c'. Numbers that arrive as text ("907",
+     "$1,200") are converted; anything else is reported in plain words. */
+  const COMMON_CONTRACT = { 'company?': 'string', 'period?': 'string', 'note?': 'string', 'sample?': 'boolean' };
+  const describe = value =>
+    value === null || value === undefined ? 'missing'
+    : Array.isArray(value) ? 'a list'
+    : typeof value === 'object' ? 'an object'
+    : typeof value === 'string' ? `the text "${value.length > 32 ? value.slice(0, 32) + '\u2026' : value}"`
+    : String(value);
+
+  function checkValue(value, spec, path, problems) {
+    if (Array.isArray(spec)) {
+      if (!Array.isArray(value)) {
+        problems.push(`${path} should be a list, but it is ${describe(value)}`);
+        return value;
+      }
+      return value.map((item, i) => checkValue(item, spec[0], `${path}[${i}]`, problems));
+    }
+    if (spec && typeof spec === 'object') {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) {
+        problems.push(`${path || 'The file'} should be an object with named fields, but it is ${describe(value)}`);
+        return value;
+      }
+      for (const [rawKey, inner] of Object.entries(spec)) {
+        const optional = rawKey.endsWith('?');
+        const key = optional ? rawKey.slice(0, -1) : rawKey;
+        const where = path ? `${path}.${key}` : key;
+        if (value[key] === undefined || value[key] === null) {
+          if (!optional) problems.push(`${where} is missing`);
+          continue;
+        }
+        value[key] = checkValue(value[key], inner, where, problems);
+      }
+      return value;
+    }
+    if (spec === 'number') {
+      const n = typeof value === 'string' && value.trim() !== '' ? Number(value.replace(/[$,\s]/g, '')) : value;
+      if (typeof n !== 'number' || !Number.isFinite(n)) {
+        problems.push(`${path} should be a number, but it is ${describe(value)}`);
+        return value;
+      }
+      return n;
+    }
+    if (spec === 'string') {
+      if (typeof value === 'number') return String(value);
+      if (typeof value !== 'string') problems.push(`${path} should be text, but it is ${describe(value)}`);
+      return value;
+    }
+    if (spec === 'boolean') {
+      if (typeof value !== 'boolean') problems.push(`${path} should be true or false, but it is ${describe(value)}`);
+      return value;
+    }
+    if (typeof spec === 'string' && spec.startsWith('one of: ')) {
+      const allowed = spec.slice(8).split(',').map(option => option.trim());
+      if (!allowed.includes(value)) {
+        problems.push(`${path} should be one of ${allowed.join(', ')}, but it is ${describe(value)}`);
+      }
+      return value;
+    }
+    throw new Error(`Unknown contract type: ${spec}`);
+  }
+
+  /** Returns a list of plain-language problems; an empty list means the data fits. */
+  function validate(data, contract) {
+    const problems = [];
+    checkValue(data, { ...COMMON_CONTRACT, ...contract }, '', problems);
+    return problems;
+  }
+
+  /* ---- Theme tokens for charts ------------------------------------------------ */
+  const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  function tokens() {
+    const read = name => cssVar(`--${name}`);
+    return {
+      surface: read('surface'), ink: read('ink'), ink2: read('ink-2'), line: read('line'), axis: read('axis'),
+      series: [1, 2, 3, 4, 5].map(i => read(`series-${i}`)),
+      muted: read('muted-mark'), over: read('over'), under: read('under'), neutral: read('neutral-mark'),
+      critical: read('critical'), serious: read('serious'), warning: read('warning'), good: read('good'),
+      font: read('font'),
+    };
+  }
+
+  /* ---- Charts (ECharts) --------------------------------------------------------- */
+  const state = { dash: null, data: null, source: null, firstDraw: true, width: 0, waiting: false };
+  const charts = [];
+
+  /** Draws one ECharts chart. The library loads without holding up the page, so
+      the numbers and tables show at once and the chart joins them when it arrives.
+      If it never arrives, the chart says so and the tables carry the numbers. */
+  function chart(target, { height, label, option }) {
+    const node = $(target);
+    node.style.height = `${Math.round(height)}px`;
+    node.setAttribute('role', 'img');
+    node.setAttribute('aria-label', label);
+    if (!window.echarts && document.readyState !== 'complete') {
+      node.classList.remove('chart-missing');
+      node.textContent = ''; // still on its way: hold the space, draw when the page finishes loading
+      if (!state.waiting) {
+        state.waiting = true;
+        addEventListener('load', () => { state.waiting = false; redraw(); }, { once: true });
+      }
+      return null;
+    }
+    if (!window.echarts) {
+      node.classList.add('chart-missing');
+      node.textContent = 'The chart library did not load, so this chart is hidden. Every number it shows is in the table on this page.';
+      return null;
+    }
+    node.classList.remove('chart-missing');
+    node.textContent = '';
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const instance = window.echarts.init(node);
+    instance.setOption({
+      animation: state.firstDraw && !still,
+      animationDuration: 350,
+      textStyle: { fontFamily: cssVar('--font') },
+      ...option,
+    });
+    charts.push(instance);
+    return instance;
+  }
+
+  /** Width for the names down the side of a bar chart: as wide as the longest name, capped so a phone keeps its plot. */
+  let ruler;
+  function labelWidth(names, plotWidth) {
+    ruler = ruler || document.createElement('canvas').getContext('2d');
+    ruler.font = `13px ${cssVar('--font')}`;
+    const longest = Math.max(0, ...names.map(name => ruler.measureText(String(name)).width));
+    return Math.ceil(Math.min(longest + 2, Math.max(84, Math.min(200, plotWidth * 0.36))));
+  }
+  const axis = {
+    labelWidth,
+    /** Names down the side. Long ones truncate; pair with grid.left = width + 12. */
+    category: (names, t, width) => ({
+      type: 'category', data: names, inverse: true,
+      axisLine: { show: false, onZero: false }, axisTick: { show: false },
+      axisLabel: { color: t.ink, fontSize: 13, overflow: 'truncate', width, margin: 10 },
+    }),
+    value: (t, extra = {}) => ({
+      type: 'value', axisLine: { show: false }, axisTick: { show: false },
+      splitLine: { lineStyle: { color: t.line } },
+      axisLabel: { color: t.ink2, fontSize: 12 },
+      ...extra,
+    }),
+  };
+  const tooltip = (t, extra = {}) => ({
+    confine: true, backgroundColor: t.surface, borderColor: t.axis, borderWidth: 1, padding: [8, 10],
+    textStyle: { color: t.ink, fontSize: 13, fontFamily: t.font },
+    extraCssText: 'box-shadow:0 4px 14px rgba(0,0,0,.14);border-radius:8px;max-width:300px;white-space:normal;',
+    ...extra,
+  });
+  /** Tooltip body: a title, then label/value rows. The value is the strong element. */
+  const tip = (title, rows) => String(html`<div style="font-weight:650;margin-bottom:4px">${title}</div>${rows.map(
+    ([label, value, color]) => html`<div style="display:flex;gap:16px;justify-content:space-between;align-items:baseline"><span>${
+      color ? html`<span style="display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:${color}"></span>` : ''
+    }${label}</span><strong>${value}</strong></div>`)}`);
+
+  /** Replaces a chart, card body or table body with a short plain message. */
+  function empty(target, message) {
+    const node = $(target);
+    node.style.height = '';
+    node.removeAttribute('role');
+    node.removeAttribute('aria-label');
+    setHTML(node, node.tagName === 'TBODY'
+      ? html`<tr><td class="empty" colspan="99">${message}</td></tr>`
+      : html`<p class="empty">${message}</p>`);
+  }
+
+  function tiles(target, items) {
+    setHTML(target, items.map(item => html`<div class="tile">
+      <p class="tile-label">${item.label}</p>
+      <p class="tile-value${item.small ? ' small' : ''}">${item.value}</p>
+      ${item.sub ? html`<p class="tile-sub">${item.sub}</p>` : ''}
+    </div>`));
+  }
+
+  /* ---- Page chrome: top bar, data bar, recipe card, footer -------------------- */
+  const TOPBAR = `<nav class="topbar" aria-label="Cookbook">
+    <a href="../../index.html">&larr; All dashboards</a>
+    <span class="book">Chronotek MCP Dashboard Cookbook</span>
+  </nav>`;
+  const DATABAR = `<section class="databar" aria-label="Data source">
+    <span class="badge" id="data-badge">Loading</span>
+    <span class="meta" id="data-meta"></span>
+    <span class="actions">
+      <button class="btn" type="button" data-action="load-json">Load your JSON</button>
+      <button class="btn" type="button" data-action="reset" hidden>Back to sample</button>
+    </span>
+  </section>
+  <p class="datanote" id="data-note" hidden></p>
+  <div class="banner" id="data-error" role="alert" hidden></div>
+  <input type="file" id="json-file" accept=".json,application/json" hidden>`;
+  const FOOT = `<footer class="foot">
+    <p>Read-only by design. The Chronotek Analytics connector cannot change, approve, or delete anything, and this page only displays the data it is given.</p>
+    <p class="cta">This is a starter you run yourself. <a href="https://chronotek.com?utm_source=github&amp;utm_medium=cookbook">Chronotek Analytics</a> is this class of dashboard maintained, live, and supported.</p>
+  </footer>`;
+
+  function buildRecipe(section) {
+    const prompt = section.querySelector('#recipe-prompt');
+    const steps = document.createElement('div');
+    steps.innerHTML = String(html`<p class="eyebrow">The recipe</p>
+      <h2>Use your own data</h2>
+      <p class="reads"><strong>Reads:</strong> ${section.dataset.reads || 'Chronotek time and attendance data'}</p>
+      <ol>
+        <li>
+          <p class="step-title">Copy the prompt</p>
+          <p class="step-body">It asks your assistant for exactly the data this dashboard reads, in the shape it expects.</p>
+          <div data-slot="prompt"></div>
+          <div class="step-actions">
+            <button class="btn" type="button" data-action="copy-prompt">Copy prompt</button>
+            <span class="said" id="copy-said" role="status"></span>
+          </div>
+        </li>
+        <li>
+          <p class="step-title">Ask your assistant</p>
+          <p class="step-body">Paste it into ChatGPT or Claude with the Chronotek connector added, then save the JSON it returns as a file. The connector only reads.</p>
+        </li>
+        <li>
+          <p class="step-title">Load the file</p>
+          <p class="step-body">Pick the file, or drop it anywhere on this page. It is read in your browser and sent nowhere.</p>
+          <div class="step-actions"><button class="btn primary" type="button" data-action="load-json">Load your JSON</button></div>
+        </li>
+      </ol>`);
+    steps.querySelector('[data-slot="prompt"]').replaceWith(prompt);
+    section.append(...steps.childNodes);
+  }
+
+  function showError(title, problems, hint) {
+    const shown = problems.slice(0, 6);
+    setHTML('#data-error', html`<strong>${title}</strong>
+      ${shown.length ? html`<ul>${shown.map(problem => html`<li>${problem}</li>`)}</ul>` : ''}
+      ${problems.length > shown.length ? html`<p>and ${problems.length - shown.length} more of the same kind.</p>` : ''}
+      ${hint ? html`<p>${hint}</p>` : ''}`);
+    $('#data-error').hidden = false;
+  }
+
+  /* ---- Loading and drawing ------------------------------------------------------ */
+  function draw() {
+    const { dash, data, source } = state;
+    const fromFile = source.kind === 'file';
+    const own = data.sample !== true; // sample files say so themselves, however they were loaded
+    const badge = $('#data-badge');
+    badge.textContent = own ? 'Your data' : 'Sample data';
+    badge.classList.toggle('own', own);
+    $('#data-meta').textContent = [fromFile ? source.name : null, data.company, data.period].filter(Boolean).join(' \u00B7 ');
+    $('#data-note').textContent = data.note || '';
+    $('#data-note').hidden = !data.note;
+    $('[data-action="reset"]').hidden = !fromFile;
+    charts.splice(0).forEach(instance => instance.dispose());
+    try {
+      dash.render(data, api);
+    } catch (error) {
+      console.error(error);
+      showError('The data loaded, but this dashboard could not draw it', [String(error.message || error)],
+        'That usually means one field holds a value the dashboard did not expect. Compare your file with sample-data.json.');
+    }
+    state.firstDraw = false;
+  }
+
+  /** Checks a data object against the dashboard's contract, then draws it. Returns the list of problems. */
+  function load(data, name) {
+    const source = name ? { kind: 'file', name } : { kind: 'inline' };
+    const problems = validate(data, state.dash.contract);
+    if (!problems.length && state.dash.check) problems.push(...state.dash.check(data));
+    if (problems.length) {
+      showError(name ? `\u201C${name}\u201D does not match what this dashboard reads` : 'The data does not match what this dashboard reads',
+        problems, 'Ask your assistant to fix those fields and keep the rest as it is. The dashboard still shows the last data that loaded.');
+      return problems;
+    }
+    state.data = data;
+    state.source = source;
+    $('#data-error').hidden = true;
+    draw();
+    return problems;
+  }
+
+  async function loadDefault() {
+    try {
+      load(await state.dash.loadData());
+    } catch (error) {
+      const fromFolder = location.protocol === 'file:';
+      $('#data-badge').textContent = 'No data yet';
+      showError(
+        fromFolder ? 'This page was opened straight from a folder, so the browser will not let it read sample-data.json'
+          : 'The data for this dashboard could not be loaded',
+        fromFolder ? [] : [String(error.message || error)],
+        fromFolder ? 'Choose \u201CLoad your JSON\u201D and pick sample-data.json from this folder. Or serve the folder (python3 -m http.server) and open http://localhost:8000.'
+          : 'Check that sample-data.json sits beside this page and holds valid JSON.');
+    }
+  }
+
+  async function readFile(file) {
+    let parsed;
+    try {
+      parsed = JSON.parse(await file.text());
+    } catch (error) {
+      showError(`\u201C${file.name}\u201D is not valid JSON`, [String(error.message || error)],
+        'Ask your assistant to reply with only the JSON object and nothing around it, then save that reply as the file.');
+      return;
+    }
+    load(parsed, file.name);
+  }
+
+  async function copyPrompt() {
+    const node = $('#recipe-prompt');
+    const said = $('#copy-said');
+    try {
+      await navigator.clipboard.writeText(node.textContent.trim());
+      said.textContent = 'Copied. Paste it into your assistant.';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const selection = getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      said.textContent = 'The prompt is selected. Press Ctrl+C or \u2318C to copy it.';
+    }
+  }
+
+  function wire() {
+    const picker = $('#json-file');
+    const actions = {
+      'load-json': () => picker.click(),
+      'reset': () => loadDefault(),
+      'copy-prompt': () => copyPrompt(),
+    };
+    document.addEventListener('click', event => {
+      const button = event.target.closest('[data-action]');
+      if (button && actions[button.dataset.action]) actions[button.dataset.action]();
+    });
+    picker.addEventListener('change', () => {
+      if (picker.files[0]) readFile(picker.files[0]);
+      picker.value = '';
+    });
+
+    const carriesFiles = event => [...(event.dataTransfer?.types || [])].includes('Files');
+    document.addEventListener('dragover', event => {
+      if (!carriesFiles(event)) return;
+      event.preventDefault();
+      document.body.classList.add('dropping');
+    });
+    document.addEventListener('dragleave', event => {
+      if (!event.relatedTarget) document.body.classList.remove('dropping');
+    });
+    document.addEventListener('drop', event => {
+      if (!carriesFiles(event)) return;
+      event.preventDefault();
+      document.body.classList.remove('dropping');
+      if (event.dataTransfer.files[0]) readFile(event.dataTransfer.files[0]);
+    });
+
+    // Redraw when the layout width or the color scheme changes, so charts fit and match.
+    let timer;
+    state.width = innerWidth;
+    addEventListener('resize', () => {
+      if (innerWidth === state.width) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => { state.width = innerWidth; if (state.data) draw(); }, 150);
+    });
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (state.data) draw(); });
+  }
+
+  /** Starts a dashboard: { loadData, contract, check?, render }. */
+  function boot(dash) {
+    state.dash = dash;
+    $('.wrap').insertAdjacentHTML('afterbegin', TOPBAR);
+    $('.page-head').insertAdjacentHTML('afterend', DATABAR);
+    if ($('#recipe')) buildRecipe($('#recipe'));
+    $('.wrap').insertAdjacentHTML('beforeend', FOOT);
+    wire();
+    return loadDefault();
+  }
+
+  const redraw = () => { if (state.data) draw(); };
+  const api = { html, esc, setHTML, fmt, sum, tokens, chart, axis, tooltip, tip, tiles, empty, redraw, $ };
+  return { ...api, validate, load, boot };
+})();
+/* kit:js:end */
+Cookbook.boot({ loadData, contract: CONTRACT, check, render });
 </script>
 </body>
 </html>

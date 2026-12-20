@@ -1,1 +1,16 @@
-{"company":"BrightPath Cleaning","employees":[{"actualHours":84.5,"employee":"Tom Becker","job":"Northgate Medical Center","pattern":"Stays late most shifts — workload or understaffing, not clock error","scheduledHours":76},{"actualHours":82,"employee":"James Okafor","job":"Northgate Medical Center","pattern":"Slightly over, consistently — likely real work","scheduledHours":80},{"actualHours":63.5,"employee":"Maya Torres","job":"Riverside Office Park","pattern":"On plan","scheduledHours":64},{"actualHours":66,"employee":"Mike Doyle","job":"Harborview Hotel","pattern":"Under — two shifts ended early, one no-show","scheduledHours":72},{"actualHours":79.25,"employee":"Lucia Gomez","job":"Riverside Office Park","pattern":"On plan","scheduledHours":80},{"actualHours":74,"employee":"Andre Boateng","job":"Westfield Retail Plaza","pattern":"Over — weekend shifts run long at this site","scheduledHours":68},{"actualHours":55.5,"employee":"Sara Lindqvist","job":"Harborview Hotel","pattern":"On plan","scheduledHours":56},{"actualHours":41,"employee":"Priya Nair","job":"Riverside Office Park","pattern":"Well under — picked up fewer stand-in shifts than scheduled","scheduledHours":48}],"note":"Sample data — fictional company and employees. Variance = (actual − scheduled) / scheduled.","period":"Two weeks ending 2026-12-13"}
+{
+  "sample": true,
+  "company": "BrightPath Cleaning",
+  "period": "Two weeks ending 2026-12-13",
+  "note": "Sample data: fictional company and employees. Variance is actual hours minus scheduled hours, as a share of scheduled.",
+  "employees": [
+    { "employee": "Tom Becker", "job": "Northgate Medical Center", "scheduledHours": 76, "actualHours": 84.5, "pattern": "Stays late most shifts: workload or understaffing, not clock error" },
+    { "employee": "James Okafor", "job": "Northgate Medical Center", "scheduledHours": 80, "actualHours": 82, "pattern": "Slightly over, consistently: likely real work" },
+    { "employee": "Maya Torres", "job": "Riverside Office Park", "scheduledHours": 64, "actualHours": 63.5, "pattern": "On plan" },
+    { "employee": "Mike Doyle", "job": "Harborview Hotel", "scheduledHours": 72, "actualHours": 66, "pattern": "Under: two shifts ended early, one no-show" },
+    { "employee": "Lucia Gomez", "job": "Riverside Office Park", "scheduledHours": 80, "actualHours": 79.25, "pattern": "On plan" },
+    { "employee": "Andre Boateng", "job": "Westfield Retail Plaza", "scheduledHours": 68, "actualHours": 74, "pattern": "Over: weekend shifts run long at this site" },
+    { "employee": "Sara Lindqvist", "job": "Harborview Hotel", "scheduledHours": 56, "actualHours": 55.5, "pattern": "On plan" },
+    { "employee": "Priya Nair", "job": "Riverside Office Park", "scheduledHours": 48, "actualHours": 41, "pattern": "Well under: picked up fewer stand-in shifts than scheduled" }
+  ]
+}

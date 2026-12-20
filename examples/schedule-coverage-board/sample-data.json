@@ -1,1 +1,74 @@
-{"company":"BrightPath Cleaning","days":["Mon 14","Tue 15","Wed 16","Thu 17","Fri 18","Sat 19","Sun 20"],"note":"Sample data — fictional company, employees, and jobs. 'OPEN' = no one assigned yet. '*Any Employee' = stand-in coverage slot. 'Overlap' = two people hold the same slot and a supervisor needs to pick one in Chronotek.","rows":[{"cells":[{"employee":"James Okafor","type":"assigned"},{"employee":"James Okafor","type":"assigned"},{"employee":"Maya Torres","type":"assigned"},{"employee":"James Okafor","type":"assigned"},{"employee":"Tom Becker","type":"assigned"},{"employee":"*Any Employee","type":"any"},{"employee":null,"type":"open"}],"job":"Northgate Medical Center","shift":"6:00 PM – 10:00 PM"},{"cells":[{"employee":"Lucia Gomez","type":"assigned"},{"employee":"Lucia Gomez","type":"assigned"},{"employee":"Lucia Gomez","type":"assigned"},{"employee":"Priya Nair","type":"assigned"},{"employee":"Lucia Gomez","type":"assigned"},{"employee":null,"type":"closed"},{"employee":null,"type":"closed"}],"job":"Riverside Office Park","shift":"7:00 PM – 11:00 PM"},{"cells":[{"employee":"Mike Doyle","type":"assigned"},{"employee":"Mike Doyle","type":"assigned"},{"employee":"Sara Lindqvist","type":"assigned"},{"employee":"Sara Lindqvist / Mike Doyle","type":"overlap"},{"employee":"Mike Doyle","type":"assigned"},{"employee":"Sara Lindqvist","type":"assigned"},{"employee":"Sara Lindqvist","type":"assigned"}],"job":"Harborview Hotel","shift":"5:00 AM – 9:00 AM"},{"cells":[{"employee":"Nina Petrova","type":"assigned"},{"employee":"Nina Petrova","type":"assigned"},{"employee":"Nina Petrova","type":"assigned"},{"employee":"Nina Petrova","type":"assigned"},{"employee":"Nina Petrova","type":"assigned"},{"employee":null,"type":"closed"},{"employee":null,"type":"closed"}],"job":"Elm Street School","shift":"3:30 PM – 7:30 PM"},{"cells":[{"employee":"Andre Boateng","type":"assigned"},{"employee":"Andre Boateng","type":"assigned"},{"employee":null,"type":"open"},{"employee":"Andre Boateng","type":"assigned"},{"employee":"Chris Yamamoto","type":"assigned"},{"employee":"Andre Boateng","type":"assigned"},{"employee":"Chris Yamamoto","type":"assigned"}],"job":"Westfield Retail Plaza","shift":"8:00 PM – 12:00 AM"}],"week":"Week of Dec 14 – Dec 20, 2026"}
+{
+  "sample": true,
+  "company": "BrightPath Cleaning",
+  "period": "Week of Dec 14 – Dec 20, 2026",
+  "note": "Sample data: fictional company, employees, and jobs.",
+  "days": ["Mon 14", "Tue 15", "Wed 16", "Thu 17", "Fri 18", "Sat 19", "Sun 20"],
+  "rows": [
+    {
+      "job": "Northgate Medical Center",
+      "shift": "6:00 PM – 10:00 PM",
+      "cells": [
+        { "type": "assigned", "employee": "James Okafor" },
+        { "type": "assigned", "employee": "James Okafor" },
+        { "type": "assigned", "employee": "Maya Torres" },
+        { "type": "assigned", "employee": "James Okafor" },
+        { "type": "assigned", "employee": "Tom Becker" },
+        { "type": "any", "employee": "*Any Employee" },
+        { "type": "open" }
+      ]
+    },
+    {
+      "job": "Riverside Office Park",
+      "shift": "7:00 PM – 11:00 PM",
+      "cells": [
+        { "type": "assigned", "employee": "Lucia Gomez" },
+        { "type": "assigned", "employee": "Lucia Gomez" },
+        { "type": "assigned", "employee": "Lucia Gomez" },
+        { "type": "assigned", "employee": "Priya Nair" },
+        { "type": "assigned", "employee": "Lucia Gomez" },
+        { "type": "closed" },
+        { "type": "closed" }
+      ]
+    },
+    {
+      "job": "Harborview Hotel",
+      "shift": "5:00 AM – 9:00 AM",
+      "cells": [
+        { "type": "assigned", "employee": "Mike Doyle" },
+        { "type": "assigned", "employee": "Mike Doyle" },
+        { "type": "assigned", "employee": "Sara Lindqvist" },
+        { "type": "overlap", "employee": "Sara Lindqvist / Mike Doyle" },
+        { "type": "assigned", "employee": "Mike Doyle" },
+        { "type": "assigned", "employee": "Sara Lindqvist" },
+        { "type": "assigned", "employee": "Sara Lindqvist" }
+      ]
+    },
+    {
+      "job": "Elm Street School",
+      "shift": "3:30 PM – 7:30 PM",
+      "cells": [
+        { "type": "assigned", "employee": "Nina Petrova" },
+        { "type": "assigned", "employee": "Nina Petrova" },
+        { "type": "assigned", "employee": "Nina Petrova" },
+        { "type": "assigned", "employee": "Nina Petrova" },
+        { "type": "assigned", "employee": "Nina Petrova" },
+        { "type": "closed" },
+        { "type": "closed" }
+      ]
+    },
+    {
+      "job": "Westfield Retail Plaza",
+      "shift": "8:00 PM – 12:00 AM",
+      "cells": [
+        { "type": "assigned", "employee": "Andre Boateng" },
+        { "type": "assigned", "employee": "Andre Boateng" },
+        { "type": "open" },
+        { "type": "assigned", "employee": "Andre Boateng" },
+        { "type": "assigned", "employee": "Chris Yamamoto" },
+        { "type": "assigned", "employee": "Andre Boateng" },
+        { "type": "assigned", "employee": "Chris Yamamoto" }
+      ]
+    }
+  ]
+}

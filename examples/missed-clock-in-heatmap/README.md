@@ -1,9 +1,61 @@
 # Missed-Clock-In Heatmap
 
-**What it shows:** missed clock-ins and clock-outs for the last four weeks as a heatmap — employees down the side, days of the week across the top, color deepening with frequency — plus a ranked repeat-offender table with each person's most recent miss and the pattern it suggests. A supervisor sees in five seconds whether misses are one person's habit, one weekday's scheduling problem, or noise.
+![Missed-Clock-In Heatmap dashboard](../../assets/screenshots/missed-clock-in-heatmap.png)
 
-**Chronotek data domains used:** **Infractions** — unresolved and resolved infractions for the period, and the multi-week infraction history report for the repeat-offender ranking.
+**What it shows:** missed clock-ins and clock-outs for the period as a heatmap — employees down the side, days of the week across the top, color deepening with frequency, people ordered by total. The grid totals every row and every weekday, so a supervisor sees in five seconds whether misses are one person's habit, one weekday's scheduling problem, or noise. Underneath, a ranked list of repeat misses gives each person's share of the total, most recent miss, and the pattern their misses follow.
 
-**Run it:** serve this folder (`python3 -m http.server`) and open `index.html`. It renders from `sample-data.json` — fictional BrightPath Cleaning data, no account needed.
+**Chronotek data domains used:** **Infractions** — unresolved and resolved infractions for the period, and the multi-week infraction history report for the ranking.
 
-**Point it at real data:** the dashboard consumes one JSON object (shape documented in the adapter stub comment at the top of the script in `index.html`). With Chronotek Analytics on and the Chronotek connector added to ChatGPT or Claude, ask the assistant to fetch infractions for your period and shape them into that object, then return it from `loadData()`. The connector is read-only — this dashboard can display infractions, never resolve them.
+**Run it:** serve this folder (`python3 -m http.server`) and open `http://localhost:8000`. It renders from `sample-data.json`, which is fictional BrightPath Cleaning data, so no account is needed. If you open `index.html` straight from the folder instead, the browser blocks the page from reading the sample file; choose **Load your JSON** and pick `sample-data.json`.
+
+## Use your own data
+
+1. Copy the prompt below into ChatGPT or Claude, with Chronotek Analytics on and the Chronotek connector added.
+2. Save the JSON it replies with as a file.
+3. Open the dashboard, choose **Load your JSON**, and pick the file. It is read in your browser and sent nowhere.
+
+The same prompt sits on the dashboard itself, under "Use your own data", with a copy button. If the file does not fit, the dashboard says which field is wrong in plain words and keeps showing the last data that loaded. The [Fetch Pattern](../fetch-pattern/) script builds this exact object from flat infraction records.
+
+Prefer to wire it up in code? Replace `sample-data.json` with a file of the same shape, or return the object from `loadData()` at the top of the script in `index.html`.
+
+### The prompt
+
+<!-- prompt:start -->
+```text
+Using the Chronotek connector, get every missed clock-in and missed clock-out for the last four weeks.
+
+Reply with only a JSON object in exactly this shape:
+
+{
+  "company": "My company name",
+  "period": "Four weeks ending 2026-12-13",
+  "days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+  "employees": ["First employee", "Second employee"],
+  "matrix": [[0, 0, 2], [0, 4, 1], [1, 2, 3]],
+  "repeatOffenders": [
+    { "employee": "First employee", "lastMiss": "Fri 2026-12-11, Job name" }
+  ]
+}
+
+Each "matrix" entry is [position of the employee in "employees", position of the weekday in "days", number of missed clock events], counting positions from 0. So [0, 4, 1] means the first employee missed one clock event on a Friday. Leave out combinations with no misses. Count missed clock-ins and missed clock-outs together.
+
+"repeatOffenders" is optional: for each employee with three or more misses, give the date and job of the most recent one.
+
+If you cannot get a field, tell me instead of guessing.
+```
+<!-- prompt:end -->
+
+### The data shape
+
+| Field | Required | What it is |
+|---|---|---|
+| `days` | yes | Column labels, usually `Mon` to `Sun` |
+| `employees` | yes | Employee names |
+| `matrix` | yes | One `[employeeIndex, dayIndex, count]` entry per employee and weekday with misses. Positions count from 0. Leave out the zeros |
+| `repeatOffenders[].employee`, `.lastMiss` | no | Adds the "Most recent" column: the date and job of that person's latest miss |
+| `repeatThreshold` | no | Misses in the period that put someone on the ranked list. Default 3 |
+| `company`, `period`, `note` | no | Shown above the dashboard |
+
+**Worked out for you:** row and weekday totals, the ordering, who makes the ranked list, each person's share, and the pattern note ("Mostly Mondays", "Peaks on Wednesdays", "Spread across the week"). The pattern is read straight from the counts, so it can never disagree with the grid.
+
+The connector is read-only: this dashboard can display infractions, never resolve them.
