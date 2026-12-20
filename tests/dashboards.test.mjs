@@ -261,7 +261,7 @@ describe('gallery page', () => {
     assert.deepEqual(broken, []);
     assert.equal(await page.$$eval('.gallery img', images => images.every(image => image.alt.length > 20)), true);
     await page.click('.gallery .shot >> nth=0');
-    await page.waitForURL(/examples\/missed-clock-in-heatmap\/$/);
+    await page.waitForURL(/examples\/missed-clock-in-heatmap\/index\.html$/);
     await page.click('.topbar a');
     await page.waitForURL(/\/index\.html$/);
     assert.equal(await page.locator('.gallery .shot').count(), 6);
