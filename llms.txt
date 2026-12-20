@@ -16,39 +16,62 @@ December 14, 2026). More: https://chronotek.com
 ## Examples
 
 - [Missed-Clock-In Heatmap](examples/missed-clock-in-heatmap/): A heatmap of
-  missed clock-ins and clock-outs by employee and day of week, plus a ranked
-  repeat-offender list. Demonstrates reading Infractions data (unresolved and
-  resolved infractions, multi-week infraction history) and aggregating it by
-  employee and weekday.
+  missed clock-ins and clock-outs by employee and day of week, with row and
+  weekday totals, plus a ranked list of repeat misses with each person's share,
+  most recent miss, and pattern. Demonstrates reading Infractions data
+  (unresolved and resolved infractions, multi-week infraction history) and
+  aggregating it by employee and weekday.
 - [Overtime-by-Job Rollup](examples/overtime-by-job-rollup/): Overtime hours
   per job per week over four weeks, with trend lines, job totals, overtime
-  share, and flags for jobs whose weekly hours cross a 40-hour threshold.
-  Demonstrates Reports data (overtime watch, paid-hours rollup).
+  share, and a flag on jobs where overtime keeps climbing (ended higher than
+  it started, rose in most weeks, and is at least 8% of the job's latest-week
+  hours). Demonstrates Reports data (overtime watch, paid-hours rollup).
 - [Supervisor Exception View](examples/supervisor-exception-view/): A morning
   exception list that separates payroll blockers (red) from warnings (yellow),
-  each with employee, job, and detail. Demonstrates Infractions data presented
-  as a read-only review list; it lists exceptions and never resolves them.
+  longest-open first, each with employee, job, and detail, plus a per-job
+  rollup and filters. Demonstrates Infractions data presented as a read-only
+  review list; it lists exceptions and never resolves them.
 - [Labor Cost by Location](examples/labor-cost-by-location/): Hours, wage cost,
-  and cost variance against expectation for each job/location, as a bar chart
-  and table. Demonstrates Reports data (paid-hours rollup, job cost variance).
-  All dollar figures in the sample data are synthetic.
+  and cost variance against expectation for each job/location, as a variance
+  bar chart and table with totals. Demonstrates Reports data (paid-hours
+  rollup, job cost variance). All dollar figures in the sample data are
+  synthetic.
 - [Schedule Coverage Board](examples/schedule-coverage-board/): A one-week
-  grid of jobs by day showing who is scheduled where, with open shifts and
-  stand-in coverage highlighted and overlaps flagged. Demonstrates Schedules
-  and Coverage data (schedules by job, coverage gaps, stand-in assignments).
+  grid of jobs by day showing who is scheduled where, with open shifts,
+  stand-in coverage and overlaps marked, and a per-day "needs attention" row.
+  Demonstrates Schedules and Coverage data (schedules by job, coverage gaps,
+  stand-in assignments).
 - [Scheduled vs. Actual Variance](examples/scheduled-vs-actual-variance/):
-  Scheduled hours versus actual hours per employee, ranked by variance
-  percentage, with early/late pattern notes. Demonstrates Reports data
+  Scheduled hours versus actual hours per employee, or rolled up per job,
+  ranked by variance percentage, with pattern notes. Demonstrates Reports data
   (scheduled vs. actual, time analysis).
 - [Fetch Pattern](examples/fetch-pattern/): A small Python script showing the
   fetch-and-shape pattern that turns MCP-shaped response JSON into the
-  dashboard-ready JSON the examples consume. Works entirely on a bundled
+  dashboard-ready JSON the heatmap example reads. Works entirely on a bundled
   sample response file; it makes no network connection.
+
+## Filling a dashboard with real data
+
+- Each dashboard reads ONE JSON object. Its exact shape is listed field by
+  field under "The data shape" in that example's README.md, and declared as
+  the CONTRACT object near the top of the script in its index.html.
+- Each example's README.md and page carry a ready-made prompt ("The prompt")
+  that asks an assistant with the Chronotek connector for that object.
+- To help a user fill a dashboard: fetch the data with the read-only
+  connector, reply with only the JSON object in that shape, and tell them to
+  save it as a file, open the dashboard, and choose "Load your JSON". No code
+  changes are needed. Do not invent values a tool did not return.
+- Dashboards work out totals, rankings, flags and status themselves; supply
+  the raw fields only.
 
 ## Notes
 
-- Every dashboard is a single HTML file using vanilla JavaScript and ECharts,
-  loading a sample-data.json file beside it. Each has a commented adapter stub
-  showing where fetched, MCP-shaped JSON replaces the sample data.
+- Every dashboard is a single self-contained HTML file in vanilla JavaScript,
+  loading a sample-data.json file beside it. Four of the six draw with ECharts
+  5.6.0 (pinned, with a Subresource Integrity hash); the heatmap and the
+  coverage board are plain HTML tables. Each has a commented adapter stub
+  (loadData) showing where fetched, MCP-shaped JSON replaces the sample data.
+- Loaded files are checked against the dashboard's declared shape, and all
+  names and notes are rendered as text, never as markup.
 - Nothing in this repository connects to a live system, and nothing in it can
   write to Chronotek data. The Analytics connector is read-only.
