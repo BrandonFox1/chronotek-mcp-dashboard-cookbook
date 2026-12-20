@@ -1,1 +1,26 @@
-{"company":"BrightPath Cleaning","days":["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],"employees":["Maya Torres","James Okafor","Priya Nair","Tom Becker","Lucia Gomez","Andre Boateng","Sara Lindqvist","Mike Doyle"],"matrix":[[0,0,2],[0,1,1],[0,2,3],[0,3,1],[0,4,2],[0,5,0],[0,6,0],[1,0,1],[1,1,0],[1,2,1],[1,3,0],[1,4,1],[1,5,1],[1,6,0],[2,0,0],[2,1,0],[2,2,0],[2,3,1],[2,4,0],[2,5,0],[2,6,0],[3,0,3],[3,1,2],[3,2,2],[3,3,2],[3,4,3],[3,5,1],[3,6,0],[4,0,1],[4,1,1],[4,2,0],[4,3,1],[4,4,2],[4,5,0],[4,6,0],[5,0,0],[5,1,1],[5,2,1],[5,3,0],[5,4,0],[5,5,2],[5,6,1],[6,0,0],[6,1,0],[6,2,1],[6,3,0],[6,4,1],[6,5,0],[6,6,0],[7,0,2],[7,1,0],[7,2,1],[7,3,1],[7,4,0],[7,5,0],[7,6,0]],"note":"Sample data — fictional company, employees, and jobs. Counts are missed clock-ins and missed clock-outs combined.","period":"Four weeks ending 2026-12-13","repeatOffenders":[{"employee":"Tom Becker","lastMiss":"Fri 2026-12-11, Northgate Medical Center","misses":13,"pattern":"Spread across all weekdays — habit, not one bad week"},{"employee":"Maya Torres","lastMiss":"Fri 2026-12-11, Riverside Office Park","misses":9,"pattern":"Clusters on Wednesdays"},{"employee":"Mike Doyle","lastMiss":"Mon 2026-12-07, Harborview Hotel","misses":4,"pattern":"Mondays only"},{"employee":"Andre Boateng","lastMiss":"Sat 2026-12-12, Westfield Retail Plaza","misses":5,"pattern":"Weekend shifts"},{"employee":"Lucia Gomez","lastMiss":"Fri 2026-12-11, Elm Street School","misses":5,"pattern":"No clear pattern"}]}
+{
+  "sample": true,
+  "company": "BrightPath Cleaning",
+  "period": "Four weeks ending 2026-12-13",
+  "note": "Sample data: fictional company, employees, and jobs. Counts are missed clock-ins and missed clock-outs combined.",
+  "days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+  "employees": ["Maya Torres", "James Okafor", "Priya Nair", "Tom Becker", "Lucia Gomez", "Andre Boateng", "Sara Lindqvist", "Mike Doyle"],
+  "matrix": [
+    [0, 0, 2], [0, 1, 1], [0, 2, 3], [0, 3, 1], [0, 4, 2],
+    [1, 0, 1], [1, 2, 1], [1, 4, 1], [1, 5, 1],
+    [2, 3, 1],
+    [3, 0, 3], [3, 1, 2], [3, 2, 2], [3, 3, 2], [3, 4, 3], [3, 5, 1],
+    [4, 0, 1], [4, 1, 1], [4, 3, 1], [4, 4, 2],
+    [5, 1, 1], [5, 2, 1], [5, 5, 2], [5, 6, 1],
+    [6, 2, 1], [6, 4, 1],
+    [7, 0, 2], [7, 2, 1], [7, 3, 1]
+  ],
+  "repeatOffenders": [
+    { "employee": "Tom Becker", "lastMiss": "Fri 2026-12-11, Northgate Medical Center" },
+    { "employee": "Maya Torres", "lastMiss": "Wed 2026-12-09, Riverside Office Park" },
+    { "employee": "Lucia Gomez", "lastMiss": "Fri 2026-12-11, Elm Street School" },
+    { "employee": "Andre Boateng", "lastMiss": "Sat 2026-12-12, Westfield Retail Plaza" },
+    { "employee": "James Okafor", "lastMiss": "Sat 2026-12-05, Northgate Medical Center" },
+    { "employee": "Mike Doyle", "lastMiss": "Mon 2026-12-07, Harborview Hotel" }
+  ]
+}

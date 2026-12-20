@@ -1,1 +1,15 @@
-{"company":"BrightPath Cleaning","jobs":[{"job":"Northgate Medical Center","weeklyOvertimeHours":[18,24,29,34],"weeklyTotalHours":[212,224,231,240]},{"job":"Riverside Office Park","weeklyOvertimeHours":[4,3,6,5],"weeklyTotalHours":[160,158,165,162]},{"job":"Harborview Hotel","weeklyOvertimeHours":[9,12,16,21],"weeklyTotalHours":[188,196,205,214]},{"job":"Elm Street School","weeklyOvertimeHours":[0,0,1,0],"weeklyTotalHours":[120,120,118,121]},{"job":"City Library Central","weeklyOvertimeHours":[1,2,1,3],"weeklyTotalHours":[84,86,85,88]},{"job":"Westfield Retail Plaza","weeklyOvertimeHours":[6,8,7,10],"weeklyTotalHours":[142,150,149,155]}],"note":"Sample data — fictional company and jobs. Hours are paid hours from closed timecards.","period":"Four weeks ending 2026-12-13","thresholdHoursPerWeek":40,"weeks":["Nov 16","Nov 23","Nov 30","Dec 7"]}
+{
+  "sample": true,
+  "company": "BrightPath Cleaning",
+  "period": "Four weeks ending 2026-12-13",
+  "note": "Sample data: fictional company and jobs. Hours are paid hours from closed timecards. Overtime is time past 40 hours in a week, counted per employee.",
+  "weeks": ["Nov 16", "Nov 23", "Nov 30", "Dec 7"],
+  "jobs": [
+    { "job": "Northgate Medical Center", "weeklyTotalHours": [212, 224, 231, 240], "weeklyOvertimeHours": [18, 24, 29, 34] },
+    { "job": "Riverside Office Park", "weeklyTotalHours": [160, 158, 165, 162], "weeklyOvertimeHours": [4, 3, 6, 5] },
+    { "job": "Harborview Hotel", "weeklyTotalHours": [188, 196, 205, 214], "weeklyOvertimeHours": [9, 12, 16, 21] },
+    { "job": "Elm Street School", "weeklyTotalHours": [120, 120, 118, 121], "weeklyOvertimeHours": [0, 0, 1, 0] },
+    { "job": "City Library Central", "weeklyTotalHours": [84, 86, 85, 88], "weeklyOvertimeHours": [1, 2, 1, 3] },
+    { "job": "Westfield Retail Plaza", "weeklyTotalHours": [142, 150, 149, 155], "weeklyOvertimeHours": [6, 8, 7, 10] }
+  ]
+}

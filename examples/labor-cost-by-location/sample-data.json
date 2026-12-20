@@ -1,1 +1,14 @@
-{"company":"BrightPath Cleaning","jobs":[{"avgWagePerHour":17.5,"expectedCost":15200,"hours":907,"job":"Northgate Medical Center"},{"avgWagePerHour":16.25,"expectedCost":10600,"hours":645,"job":"Riverside Office Park"},{"avgWagePerHour":16.75,"expectedCost":13100,"hours":803,"job":"Harborview Hotel"},{"avgWagePerHour":15.5,"expectedCost":7500,"hours":479,"job":"Elm Street School"},{"avgWagePerHour":15.75,"expectedCost":5400,"hours":343,"job":"City Library Central"},{"avgWagePerHour":16.0,"expectedCost":9300,"hours":596,"job":"Westfield Retail Plaza"}],"note":"Sample data — fictional company and jobs. All wage rates and dollar figures are synthetic.","period":"Four weeks ending 2026-12-13"}
+{
+  "sample": true,
+  "company": "BrightPath Cleaning",
+  "period": "Four weeks ending 2026-12-13",
+  "note": "Sample data: fictional company and jobs. All wage rates and dollar figures are synthetic.",
+  "jobs": [
+    { "job": "Northgate Medical Center", "hours": 907, "avgWagePerHour": 17.5, "expectedCost": 15200 },
+    { "job": "Riverside Office Park", "hours": 645, "avgWagePerHour": 16.25, "expectedCost": 10600 },
+    { "job": "Harborview Hotel", "hours": 803, "avgWagePerHour": 16.75, "expectedCost": 13100 },
+    { "job": "Elm Street School", "hours": 479, "avgWagePerHour": 15.5, "expectedCost": 7500 },
+    { "job": "City Library Central", "hours": 343, "avgWagePerHour": 15.75, "expectedCost": 5400 },
+    { "job": "Westfield Retail Plaza", "hours": 596, "avgWagePerHour": 16.0, "expectedCost": 9300 }
+  ]
+}

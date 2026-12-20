@@ -1,1 +1,22 @@
-{"note":"Sample response — invented records for the fictional BrightPath Cleaning, in the flat record shape an MCP tool result takes after JSON parsing. A real response's field names follow the tool that produced it; the shaping pattern below is the same.","records":[{"date":"2026-11-18","employee":"Maya Torres","job":"Riverside Office Park","type":"missed_clock_in"},{"date":"2026-11-20","employee":"Maya Torres","job":"Riverside Office Park","type":"missed_clock_out"},{"date":"2026-11-25","employee":"Maya Torres","job":"Northgate Medical Center","type":"missed_clock_in"},{"date":"2026-11-16","employee":"Tom Becker","job":"Northgate Medical Center","type":"missed_clock_out"},{"date":"2026-11-17","employee":"Tom Becker","job":"Northgate Medical Center","type":"missed_clock_in"},{"date":"2026-11-18","employee":"Tom Becker","job":"Northgate Medical Center","type":"missed_clock_out"},{"date":"2026-11-20","employee":"Tom Becker","job":"Northgate Medical Center","type":"missed_clock_in"},{"date":"2026-11-23","employee":"Tom Becker","job":"Elm Street School","type":"missed_clock_out"},{"date":"2026-11-23","employee":"Mike Doyle","job":"Harborview Hotel","type":"missed_clock_in"},{"date":"2026-11-30","employee":"Mike Doyle","job":"Harborview Hotel","type":"missed_clock_in"},{"date":"2026-11-21","employee":"Andre Boateng","job":"Westfield Retail Plaza","type":"missed_clock_out"},{"date":"2026-11-28","employee":"Andre Boateng","job":"Westfield Retail Plaza","type":"missed_clock_in"},{"date":"2026-11-20","employee":"Lucia Gomez","job":"Elm Street School","type":"missed_clock_out"},{"date":"2026-11-19","employee":"Priya Nair","job":"Riverside Office Park","type":"missed_clock_in"}],"tool":"infractions_list"}
+{
+  "sample": true,
+  "tool": "infractions_list",
+  "company": "BrightPath Cleaning",
+  "note": "Sample response: invented records for the fictional BrightPath Cleaning, in the flat record shape an MCP tool result takes after JSON parsing. A real response's field names follow the tool that produced it; the shaping pattern is the same.",
+  "records": [
+    { "date": "2026-11-18", "employee": "Maya Torres", "job": "Riverside Office Park", "type": "missed_clock_in" },
+    { "date": "2026-11-20", "employee": "Maya Torres", "job": "Riverside Office Park", "type": "missed_clock_out" },
+    { "date": "2026-11-25", "employee": "Maya Torres", "job": "Northgate Medical Center", "type": "missed_clock_in" },
+    { "date": "2026-11-16", "employee": "Tom Becker", "job": "Northgate Medical Center", "type": "missed_clock_out" },
+    { "date": "2026-11-17", "employee": "Tom Becker", "job": "Northgate Medical Center", "type": "missed_clock_in" },
+    { "date": "2026-11-18", "employee": "Tom Becker", "job": "Northgate Medical Center", "type": "missed_clock_out" },
+    { "date": "2026-11-20", "employee": "Tom Becker", "job": "Northgate Medical Center", "type": "missed_clock_in" },
+    { "date": "2026-11-23", "employee": "Tom Becker", "job": "Elm Street School", "type": "missed_clock_out" },
+    { "date": "2026-11-23", "employee": "Mike Doyle", "job": "Harborview Hotel", "type": "missed_clock_in" },
+    { "date": "2026-11-30", "employee": "Mike Doyle", "job": "Harborview Hotel", "type": "missed_clock_in" },
+    { "date": "2026-11-21", "employee": "Andre Boateng", "job": "Westfield Retail Plaza", "type": "missed_clock_out" },
+    { "date": "2026-11-28", "employee": "Andre Boateng", "job": "Westfield Retail Plaza", "type": "missed_clock_in" },
+    { "date": "2026-11-20", "employee": "Lucia Gomez", "job": "Elm Street School", "type": "missed_clock_out" },
+    { "date": "2026-11-19", "employee": "Priya Nair", "job": "Riverside Office Park", "type": "missed_clock_in" }
+  ]
+}

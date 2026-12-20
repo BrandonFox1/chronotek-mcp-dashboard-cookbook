@@ -32,36 +32,78 @@ Analytics is **free for your first 3 months** (once per company). After that it 
 
 ## Dashboard gallery
 
+| | | |
+|---|---|---|
+| [![Missed-Clock-In Heatmap](assets/screenshots/missed-clock-in-heatmap.png)](examples/missed-clock-in-heatmap/) | [![Overtime-by-Job Rollup](assets/screenshots/overtime-by-job-rollup.png)](examples/overtime-by-job-rollup/) | [![Supervisor Exception View](assets/screenshots/supervisor-exception-view.png)](examples/supervisor-exception-view/) |
+| [![Labor Cost by Location](assets/screenshots/labor-cost-by-location.png)](examples/labor-cost-by-location/) | [![Schedule Coverage Board](assets/screenshots/schedule-coverage-board.png)](examples/schedule-coverage-board/) | [![Scheduled vs. Actual Variance](assets/screenshots/scheduled-vs-actual-variance.png)](examples/scheduled-vs-actual-variance/) |
+
 | Dashboard | What it shows | Data domains |
 |---|---|---|
-| [Missed-Clock-In Heatmap](examples/missed-clock-in-heatmap/) | Missed clock-ins/outs by employee and day of week, with a repeat-offender ranking | Infractions |
-| [Overtime-by-Job Rollup](examples/overtime-by-job-rollup/) | Overtime hours per job per week, trends, and threshold flags | Reports |
-| [Supervisor Exception View](examples/supervisor-exception-view/) | The morning exception list — payroll blockers separated from warnings | Infractions |
+| [Missed-Clock-In Heatmap](examples/missed-clock-in-heatmap/) | Missed clock-ins/outs by employee and day of week, with a ranked list of repeat misses | Infractions |
+| [Overtime-by-Job Rollup](examples/overtime-by-job-rollup/) | Overtime hours per job per week, with a flag on the jobs where overtime keeps climbing | Reports |
+| [Supervisor Exception View](examples/supervisor-exception-view/) | The morning exception list — payroll blockers separated from warnings, longest-open first | Infractions |
 | [Labor Cost by Location](examples/labor-cost-by-location/) | Hours and cost per job, with variance against expectation | Reports |
-| [Schedule Coverage Board](examples/schedule-coverage-board/) | The week at a glance — who's scheduled where, open shifts highlighted | Schedules & Coverage |
-| [Scheduled vs. Actual Variance](examples/scheduled-vs-actual-variance/) | Scheduled hours vs. actual hours, ranked by variance | Reports |
+| [Schedule Coverage Board](examples/schedule-coverage-board/) | The week at a glance — who's scheduled where, with open shifts, stand-ins and overlaps marked | Schedules & Coverage |
+| [Scheduled vs. Actual Variance](examples/scheduled-vs-actual-variance/) | Scheduled hours vs. actual hours by employee or by job, ranked by variance | Reports |
 
-Plus one plumbing example: [Fetch Pattern](examples/fetch-pattern/) — a small Python script showing how MCP-shaped responses become the JSON these dashboards consume.
+Plus one plumbing example: [Fetch Pattern](examples/fetch-pattern/) — a small Python script showing how MCP-shaped responses become the JSON these dashboards read.
 
 ## Quickstart
 
 **1. Run an example right now — no account needed.**
-Clone this repo, serve any example folder with a static file server, and open it:
+Clone this repo, serve it with a static file server, and open it:
 
 ```bash
-cd examples/missed-clock-in-heatmap
 python3 -m http.server 8000
-# open http://localhost:8000
+# open http://localhost:8000 for the gallery, or
+# http://localhost:8000/examples/missed-clock-in-heatmap/ for one dashboard
 ```
 
-Each dashboard loads its `sample-data.json` and renders immediately. (Opening the HTML file directly also works in most browsers; a local server is the reliable route, and it's how GitHub Pages serves them.)
+Each dashboard loads its `sample-data.json` and renders immediately. This is also how GitHub Pages serves them. (If you open an `index.html` straight from the folder, the browser blocks the page from reading the sample file. The dashboard says so; choose **Load your JSON** and pick `sample-data.json`.)
 
-**2. Point it at your own data.**
-With Chronotek Analytics on and the Chronotek connector added to your AI assistant, ask the assistant to fetch the data a dashboard needs — infractions, a report, a week's schedules — and save the result as JSON. Every example has a clearly marked **adapter stub**: swap the sample JSON for your fetched JSON and the dashboard works unchanged. The [Fetch Pattern](examples/fetch-pattern/) example shows the fetch-and-shape step in Python.
+**2. Point it at your own data — no code needed.**
+With Chronotek Analytics on and the Chronotek connector added to your AI assistant:
+
+1. Open a dashboard and scroll to **Use your own data**. Copy the prompt.
+2. Paste it into your assistant and save the JSON it returns as a file.
+3. Choose **Load your JSON** and pick the file. It is read in your browser and sent nowhere.
+
+Every prompt asks for exactly the shape its dashboard reads, and each example's README documents that shape field by field. If a file does not fit, the dashboard names the field that is wrong and keeps showing the last data that loaded.
+
+**3. Or wire it up in code.**
+Every example has a clearly marked **adapter stub**, `loadData()`, at the top of its script: swap the sample JSON for your fetched JSON and the dashboard works unchanged. The [Fetch Pattern](examples/fetch-pattern/) example shows the fetch-and-shape step in Python.
+
+## What each example gives you
+
+- **One self-contained file.** Each dashboard is a single `index.html` plus a `sample-data.json`. Copy the folder anywhere, or hand the file to an AI assistant and ask for changes.
+- **Headline numbers first.** Four tiles answer the question the dashboard exists for; the chart and table back them up.
+- **A declared data shape.** The `CONTRACT` object in each script lists every field. Files are checked against it on load, and numbers that arrive as text are converted.
+- **Safe with real data.** Names, notes and details are always inserted as text, never as markup, so an odd character in a job name cannot break or hijack the page.
+- **Works on a phone, in dark mode, and on paper.** Tables turn into readable blocks on narrow screens, colors swap with the system theme, and print styles drop the controls.
+- **Honest colors.** One blue ramp for counts; red and blue for over and under, with gray for "on plan"; status colors always paired with a shape and a word. The chart palette is checked for color-blind separation in both themes.
+- **Nothing sent anywhere.** The pages make no network calls beyond loading the pinned chart library (ECharts 5.6.0, with a Subresource Integrity hash). If that fails to load, the tiles and tables still render.
 
 ## What these examples are — and aren't
 
 These are starters and recipes. They prove what the data can do and stop there on purpose: no live refresh, no alerting, no maintained hosting, no support, and data only as fresh as your last fetch. [Chronotek Analytics](https://chronotek.com?utm_source=github&utm_medium=cookbook) is the same class of dashboards maintained, live, and supported — free for your first 3 months.
+
+## Working on the cookbook
+
+The dashboards need no build step. The tooling below is for people changing them.
+
+```bash
+npm install                          # test tooling only: Playwright and a local copy of ECharts
+npx playwright install chromium      # once, unless Chrome is already installed
+npm test                             # sync check, browser tests, and the Python tests
+npm run sync                         # after editing kit/ or a prompt
+npm run screenshots                  # after changing how a dashboard looks
+```
+
+- **`kit/`** holds the styles and script every dashboard shares (`kit.css`, `kit.js`). `npm run sync` stamps them into each example between the `kit:css` and `kit:js` markers, and copies each dashboard's prompt into its README. Edit the kit, not the stamped copies; `npm test` fails if they drift.
+- **`tests/`** opens every dashboard in a real browser and checks the numbers on screen, the filters, loading your own file, bad files, hostile text in data, empty and very large data, a blocked chart library, a phone-width screen, and dark mode. It also checks that the sample data agrees with itself across dashboards.
+- **`examples/<name>/`** is where a dashboard's own logic lives: the adapter stub, the `CONTRACT`, and one `render()` function.
+
+To add a dashboard, copy an example folder, change its `CONTRACT`, `render()`, prompt and sample data, add a card to `index.html`, and run `npm run sync && npm run screenshots && npm test`.
 
 ## Links
 
