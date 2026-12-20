@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Schedule Coverage Board — BrightPath Cleaning (sample)</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 980px; padding: 0 1rem; color: #1c2733; }
+  h1 { font-size: 1.4rem; margin-bottom: 0.2rem; }
+  .sub { color: #5a6a78; margin-top: 0; }
+  .alert { background: #fdf0ef; border: 1px solid #e5b6b3; border-radius: 6px; padding: 0.6rem 0.9rem; }
+  table { border-collapse: collapse; width: 100%; margin-top: 1rem; font-size: 0.88rem; }
+  th, td { border: 1px solid #d5dde4; padding: 0.45rem 0.5rem; text-align: left; }
+  th { background: #f2f5f8; }
+  td.open { background: #fdeceb; font-weight: 700; color: #b3261e; }
+  td.any { background: #fff6d9; }
+  td.overlap { background: #fdeceb; font-weight: 600; }
+  td.closed { background: #f2f5f8; color: #8a97a3; text-align: center; }
+  .job small { color: #5a6a78; display: block; }
+</style>
+</head>
+<body>
+<h1>Schedule Coverage Board</h1>
+<p class="sub" id="subtitle">Loading sample data…</p>
+<p class="alert" id="alerts"></p>
+<table>
+  <thead><tr id="head"></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+
+<script>
+/* =====================================================================
+   ADAPTER STUB — where live data replaces the sample
+   ---------------------------------------------------------------------
+   This dashboard reads ONE JSON object with the shape of sample-data.json.
+   To use your own Chronotek data, ask your AI assistant (with the
+   Chronotek connector added) to fetch the week's schedules by job plus
+   coverage gaps and shape them into the same object:
+     { days, rows: [{ job, shift,
+         cells: [{ employee, type: "assigned"|"open"|"any"|"overlap"|"closed" }] }] }
+   then return that object from loadData() instead of the fetch below.
+   The connector is read-only; this dashboard never writes anything
+   and never assigns anyone — coverage is fixed in Chronotek.
+   ===================================================================== */
+async function loadData() {
+  const res = await fetch('sample-data.json');
+  return res.json();
+}
+
+loadData().then(data => {
+  document.getElementById('subtitle').textContent =
+    `${data.company} · ${data.week} · ${data.note}`;
+
+  let opens = 0, overlaps = 0;
+  data.rows.forEach(r => r.cells.forEach(c => {
+    if (c.type === 'open') opens++;
+    if (c.type === 'overlap') overlaps++;
+  }));
+  document.getElementById('alerts').textContent =
+    `${opens} open shift${opens === 1 ? '' : 's'} uncovered · ${overlaps} overlap${overlaps === 1 ? '' : 's'} to resolve — both are fixed in Chronotek, not here.`;
+
+  document.getElementById('head').innerHTML =
+    '<th>Job</th>' + data.days.map(d => `<th>${d}</th>`).join('');
+
+  document.getElementById('rows').innerHTML = data.rows.map(r =>
+    `<tr><td class="job">${r.job}<small>${r.shift}</small></td>` +
+    r.cells.map(c => c.type === 'closed'
+      ? '<td class="closed">—</td>'
+      : `<td class="${c.type}">${c.type === 'open' ? 'OPEN' : c.employee}</td>`).join('') +
+    '</tr>').join('');
+});
+</script>
+</body>
+</html>
